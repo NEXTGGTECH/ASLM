@@ -3,7 +3,6 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:modules="clr-namespace:ASLM.Controls.Modules"
-             xmlns:controls="clr-namespace:ASLM.Controls"
              x:Class="ASLM.Pages.ModulesView"
              x:Name="RootView">
 
@@ -367,95 +366,113 @@
                     BackgroundColor="{DynamicResource BackgroundTertiary}"
                     Stroke="{DynamicResource Separator}"
                     StrokeThickness="1"
-                    StrokeShape="RoundRectangle 8"
-                    Padding="4">
-                <Grid ColumnDefinitions="*,Auto">
-                    <ScrollView x:Name="ModuleMenuScroll"
-                                VerticalScrollBarVisibility="Never"
-                                HorizontalScrollBarVisibility="Never">
-                        <VerticalStackLayout x:Name="ModuleMenuItems" Spacing="0">
-                            <Grid HeightRequest="32" Padding="4">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding OpenInfoCommand}" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{Binding InfoLabel}"
-                                       FontSize="13"
-                                       TextColor="{DynamicResource LabelPrimary}"
-                                       HorizontalOptions="Start"
-                                       VerticalOptions="Center" />
-                            </Grid>
-                            <Grid HeightRequest="32"
-                                  Padding="4"
-                                  IsVisible="False">
-                                <Grid.Triggers>
-                                    <MultiTrigger TargetType="Grid">
-                                        <MultiTrigger.Conditions>
-                                            <BindingCondition Binding="{Binding Source={x:Reference RootView}, Path=ShowLogsAction}"
-                                                              Value="True" />
-                                            <BindingCondition Binding="{Binding IsRunning}"
-                                                              Value="True" />
-                                        </MultiTrigger.Conditions>
-                                        <Setter Property="IsVisible" Value="True" />
-                                    </MultiTrigger>
-                                </Grid.Triggers>
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding ViewLogsCommand}" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{Binding ViewLogsLabel}"
-                                       FontSize="13"
-                                       TextColor="{DynamicResource LabelPrimary}"
-                                       HorizontalOptions="Start"
-                                       VerticalOptions="Center" />
-                            </Grid>
-                            <Grid HeightRequest="32"
-                                  Padding="4">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding CheckUpdateCommand}" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{Binding CheckUpdatesLabel}"
-                                       FontSize="13"
-                                       TextColor="{DynamicResource LabelPrimary}"
-                                       HorizontalOptions="Start"
-                                       VerticalOptions="Center" />
-                            </Grid>
-                            <Grid HeightRequest="32"
-                                  Padding="4">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding OpenConfigureUpdatesCommand}" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{Binding ConfigureUpdatesLabel}"
-                                       FontSize="13"
-                                       TextColor="{DynamicResource LabelPrimary}"
-                                       HorizontalOptions="Start"
-                                       VerticalOptions="Center" />
-                            </Grid>
-                            <Grid HeightRequest="32" Padding="4">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding ReinstallCommand}" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{Binding ReinstallLabel}"
-                                       FontSize="13"
-                                       TextColor="{DynamicResource ActionRed}"
-                                       HorizontalOptions="Start"
-                                       VerticalOptions="Center" />
-                            </Grid>
-                            <Grid HeightRequest="32"
-                                  Padding="4"
-                                  IsVisible="{Binding CanUninstall}">
-                                <Grid.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding RemoveCommand}" />
-                                </Grid.GestureRecognizers>
-                                <Label Text="{Binding RemoveLabel}"
-                                       FontSize="13"
-                                       TextColor="{DynamicResource ActionRed}"
-                                       HorizontalOptions="Start"
-                                       VerticalOptions="Center" />
-                            </Grid>
-                        </VerticalStackLayout>
-                    </ScrollView>
-                    <controls:AppScrollBar Grid.Column="1"
-                                           Target="{x:Reference ModuleMenuScroll}" />
-                </Grid>
+                    StrokeShape="RoundRectangle 12"
+                    Padding="8">
+                <VerticalStackLayout Spacing="4">
+                    <VerticalStackLayout.Resources>
+                        <Style TargetType="Grid">
+                            <Setter Property="HeightRequest" Value="28" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="ColumnSpacing" Value="6" />
+                            <Setter Property="BackgroundColor" Value="Transparent" />
+                        </Style>
+                        <Style TargetType="Image">
+                            <Setter Property="WidthRequest" Value="20" />
+                            <Setter Property="HeightRequest" Value="20" />
+                            <Setter Property="VerticalOptions" Value="Center" />
+                            <Setter Property="InputTransparent" Value="True" />
+                        </Style>
+                        <Style TargetType="Label">
+                            <Setter Property="LineBreakMode" Value="NoWrap" />
+                        </Style>
+                    </VerticalStackLayout.Resources>
+
+                    <Grid ColumnDefinitions="20,Auto">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenInfoCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Image x:Name="ModuleInfoMenuIcon" />
+                        <Label Grid.Column="1"
+                               Text="{Binding InfoLabel}"
+                               FontSize="13"
+                               TextColor="{DynamicResource LabelPrimary}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center" />
+                    </Grid>
+                    <Grid ColumnDefinitions="20,Auto"
+                          IsVisible="False">
+                        <Grid.Triggers>
+                            <MultiTrigger TargetType="Grid">
+                                <MultiTrigger.Conditions>
+                                    <BindingCondition Binding="{Binding Source={x:Reference RootView}, Path=ShowLogsAction}"
+                                                      Value="True" />
+                                    <BindingCondition Binding="{Binding IsRunning}"
+                                                      Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter Property="IsVisible" Value="True" />
+                            </MultiTrigger>
+                        </Grid.Triggers>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ViewLogsCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Image x:Name="ModuleLogsMenuIcon" />
+                        <Label Grid.Column="1"
+                               Text="{Binding ViewLogsLabel}"
+                               FontSize="13"
+                               TextColor="{DynamicResource LabelPrimary}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center" />
+                    </Grid>
+                    <Grid ColumnDefinitions="20,Auto">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding CheckUpdateCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Image x:Name="CheckUpdatesMenuIcon" />
+                        <Label Grid.Column="1"
+                               Text="{Binding CheckUpdatesLabel}"
+                               FontSize="13"
+                               TextColor="{DynamicResource LabelPrimary}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center" />
+                    </Grid>
+                    <Grid ColumnDefinitions="20,Auto">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenConfigureUpdatesCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Image x:Name="ConfigureUpdatesMenuIcon" />
+                        <Label Grid.Column="1"
+                               Text="{Binding ConfigureUpdatesLabel}"
+                               FontSize="13"
+                               TextColor="{DynamicResource LabelPrimary}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center" />
+                    </Grid>
+                    <Grid ColumnDefinitions="20,Auto">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ReinstallCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Image x:Name="ReinstallMenuIcon" />
+                        <Label Grid.Column="1"
+                               Text="{Binding ReinstallLabel}"
+                               FontSize="13"
+                               TextColor="{DynamicResource ActionRed}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center" />
+                    </Grid>
+                    <Grid ColumnDefinitions="20,Auto"
+                          IsVisible="{Binding CanUninstall}">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding RemoveCommand}" />
+                        </Grid.GestureRecognizers>
+                        <Image x:Name="RemoveMenuIcon" />
+                        <Label Grid.Column="1"
+                               Text="{Binding RemoveLabel}"
+                               FontSize="13"
+                               TextColor="{DynamicResource ActionRed}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
             </Border>
         </AbsoluteLayout>
 

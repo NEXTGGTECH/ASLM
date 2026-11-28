@@ -48,21 +48,21 @@ namespace ASLM.Tests.Pages
         }
 
         /// <summary>
-        /// Verifies that a menu larger than the dashboard is shrunk so that all its edges stay inside the viewport,
-        /// instead of placing actions outside the application.
+        /// Verifies that the menu uses the available height when it can fit only by overlapping the anchor
+        /// and reducing the vertical margins.
         /// </summary>
         [Fact]
-        public void Oversized_menu_stays_within_the_dashboard_scroll_viewport()
+        public void Menu_keeps_all_its_rows_when_the_dashboard_is_short()
         {
-            var viewport = new Size(150, 100);
+            var viewport = new Size(300, 206);
+            var anchor = new Rect(260, 90, 24, 24);
+            var desired = new Size(200, 202);
 
-            var bounds = ModulesView.CalculateModuleMenuBounds(new Rect(2, 2, 24, 24), viewport, new Size(200, 250));
+            var bounds = ModulesView.CalculateModuleMenuBounds(anchor, viewport, desired);
 
-            bounds.Left.Should().BeGreaterThanOrEqualTo(0);
-            bounds.Top.Should().BeGreaterThanOrEqualTo(0);
-            bounds.Right.Should().BeLessThanOrEqualTo(viewport.Width);
-            bounds.Bottom.Should().BeLessThanOrEqualTo(viewport.Height);
-            bounds.Height.Should().BeLessThan(250);
+            bounds.Size.Should().Be(desired);
+            bounds.Top.Should().BeGreaterThanOrEqualTo(0).And.BeLessThan(anchor.Top);
+            bounds.Bottom.Should().BeGreaterThan(anchor.Bottom).And.BeLessThanOrEqualTo(viewport.Height);
         }
     }
 }
