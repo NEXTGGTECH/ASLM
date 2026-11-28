@@ -177,7 +177,7 @@ namespace ASLM.Pages
             Unloaded += OnUnloaded;
             SizeChanged += OnSizeChanged;
             LocalizableAttach.Hook(this, _localization, this);
-            RefreshMoreIconChrome();
+            RefreshMenuIcons();
         }
 
         /// <summary>
@@ -385,7 +385,7 @@ namespace ASLM.Pages
         private void OnMenuBackdropTapped(object? sender, TappedEventArgs e) => CloseAllMenus();
 
         /// <summary>
-        /// Measures the visible actions and fits the popup to the dashboard, scrolling only when necessary.
+        /// Measures the visible actions and positions the popup at its full content height.
         /// Does nothing while no menu is open or the dashboard has not been laid out yet.
         /// </summary>
         private void UpdateModuleMenuPosition()
@@ -395,46 +395,39 @@ namespace ASLM.Pages
                 return;
             }
 
-            // Border padding and stroke on both sides.
-            const double inset = 10;
+            // Measure the entire popup so changes to its padding and stroke are reflected in the bounds.
             var viewport = new Size(DashboardRoot.Width, DashboardRoot.Height);
-
-            // Measure content without a height limit so adding actions never silently hides the last one.
-            var content = ModuleMenuItems.Measure(double.PositiveInfinity, double.PositiveInfinity);
-
-            // Scrolling is needed only when the content does not fit the viewport; the popup is then widened
-            // to make room for the scroll bar next to the items.
-            var needsScroll = content.Height + inset > viewport.Height - 8;
-            var desired = new Size(content.Width + inset + (needsScroll ? 12 : 0), content.Height + inset);
+            var desired = ModuleMenuPopup.CrossPlatformMeasure(double.PositiveInfinity, double.PositiveInfinity);
             var bounds = CalculateModuleMenuBounds(_menuAnchor, viewport, desired);
             AbsoluteLayout.SetLayoutBounds(ModuleMenuPopup, bounds);
         }
 
         /// <summary>
-        /// Aligns a menu to its button and keeps every edge inside the available dashboard viewport.
+        /// Anchors the menu to its button and shifts it inside the dashboard at its full content height.
         /// </summary>
         /// <param name="anchor">Bounds of the button that opened the menu, in dashboard coordinates.</param>
-        /// <param name="viewport">Size of the dashboard the menu must stay inside.</param>
-        /// <param name="desired">Size the menu content asks for; clamped to the viewport minus the edge margins.</param>
-        /// <returns>The menu bounds, right-aligned to the button and placed below or above it.</returns>
+        /// <param name="viewport">Size of the dashboard available to the menu.</param>
+        /// <param name="desired">Measured size of the menu, including its border and padding.</param>
+        /// <returns>The menu bounds, aligned to the button wherever the dashboard has room.</returns>
         internal static Rect CalculateModuleMenuBounds(Rect anchor, Size viewport, Size desired)
         {
             // Minimum distance to the viewport edges and gap between the button and the menu.
             const double edge = 4;
             const double gap = 4;
 
-            // Shrink the menu to the viewport and compute the furthest position that still fits.
             var width = Math.Min(desired.Width, Math.Max(0, viewport.Width - edge * 2));
-            var height = Math.Min(desired.Height, Math.Max(0, viewport.Height - edge * 2));
             var maxX = Math.Max(edge, viewport.Width - width - edge);
-            var maxY = Math.Max(edge, viewport.Height - height - edge);
-            var below = anchor.Bottom + gap;
-            var above = anchor.Top - gap - height;
 
-            // Prefer below the button, then above it; tiny windows constrain the menu's scroll viewport.
-            var y = below > maxY && above >= edge ? above : below;
+            // Reduce the vertical margins when the actions need all the available height.
+            var verticalEdge = Math.Clamp((viewport.Height - desired.Height) / 2, 0, edge);
+            var maxY = Math.Max(verticalEdge, viewport.Height - desired.Height - verticalEdge);
+            var below = anchor.Bottom + gap;
+            var above = anchor.Top - gap - desired.Height;
+
+            // Prefer an unobstructed position by the button before shifting the menu over the anchor.
+            var y = below > maxY && above >= verticalEdge ? above : below;
             return new Rect(Math.Clamp(anchor.Right - width, edge, maxX),
-                Math.Clamp(y, edge, maxY), width, height);
+                Math.Clamp(y, verticalEdge, maxY), width, desired.Height);
         }
 
 
@@ -675,17 +668,17 @@ namespace ASLM.Pages
                 foreach (var module in Modules) module.RefreshMaintenanceState();
             }
 
-            // Follow palette and system theme changes so the tinted more-menu icon stays readable.
-            ThemeService.PaletteApplied -= OnPaletteAppliedForMoreIcon;
-            ThemeService.PaletteApplied += OnPaletteAppliedForMoreIcon;
+            // Follow palette and system theme changes so the card menu icons stay readable.
+            ThemeService.PaletteApplied -= OnPaletteAppliedForMenuIcons;
+            ThemeService.PaletteApplied += OnPaletteAppliedForMenuIcons;
             if (Application.Current is { } app)
             {
                 app.RequestedThemeChanged -= OnApplicationRequestedThemeChanged;
                 app.RequestedThemeChanged += OnApplicationRequestedThemeChanged;
             }
 
-            // Tint the icon for the current palette and disable the native list transitions.
-            RefreshMoreIconChrome();
+            // Tint the card menu icons for the current palette and disable the native list transitions.
+            RefreshMenuIcons();
             DisableDashboardItemTransitions();
         }
 
@@ -698,7 +691,7 @@ namespace ASLM.Pages
             CloseAllMenus();
             _updateManager.ModuleUpdateStateChanged -= OnMaintenanceChanged;
             if (_consoleStore != null) _consoleStore.StateChanged -= OnMaintenanceChanged;
-            ThemeService.PaletteApplied -= OnPaletteAppliedForMoreIcon;
+            ThemeService.PaletteApplied -= OnPaletteAppliedForMenuIcons;
             if (Application.Current is { } app)
             {
                 app.RequestedThemeChanged -= OnApplicationRequestedThemeChanged;
@@ -716,28 +709,35 @@ namespace ASLM.Pages
         });
 
         /// <summary>
-        /// Re-tints the more-menu icon on the main thread after a custom palette is applied.
+        /// Re-tints the card menu icons on the main thread after a custom palette is applied.
         /// </summary>
-        private void OnPaletteAppliedForMoreIcon()
+        private void OnPaletteAppliedForMenuIcons()
         {
-            MainThread.BeginInvokeOnMainThread(RefreshMoreIconChrome);
+            MainThread.BeginInvokeOnMainThread(RefreshMenuIcons);
         }
 
         /// <summary>
-        /// Re-tints the more-menu icon on the main thread when the application theme changes.
+        /// Re-tints the card menu icons on the main thread when the application theme changes.
         /// </summary>
         private void OnApplicationRequestedThemeChanged(object? sender, AppThemeChangedEventArgs e)
         {
-            MainThread.BeginInvokeOnMainThread(RefreshMoreIconChrome);
+            MainThread.BeginInvokeOnMainThread(RefreshMenuIcons);
         }
 
         /// <summary>
-        /// Recomputes the tinted more-menu icon for the current palette.
+        /// Matches the more button and each action icon to the current palette.
         /// </summary>
-        private void RefreshMoreIconChrome()
+        private void RefreshMenuIcons()
         {
-            var iconTint = IconTintHelper.ResolvePaletteColor("LabelPrimary");
-            MoreIconSource = PackagedIconTintCache.Get("icon_more.png", iconTint);
+            var primaryTint = IconTintHelper.ResolvePaletteColor("LabelPrimary");
+            var dangerTint = IconTintHelper.ResolvePaletteColor("ActionRed");
+            MoreIconSource = PackagedIconTintCache.Get("icon_more.png", primaryTint);
+            ModuleInfoMenuIcon.Source = PackagedIconTintCache.Get("icon_info.png", primaryTint);
+            ModuleLogsMenuIcon.Source = PackagedIconTintCache.Get("icon_console.png", primaryTint);
+            CheckUpdatesMenuIcon.Source = PackagedIconTintCache.Get("icon_update.png", primaryTint);
+            ConfigureUpdatesMenuIcon.Source = PackagedIconTintCache.Get("icon_settings.png", primaryTint);
+            ReinstallMenuIcon.Source = PackagedIconTintCache.Get("icon_restart.png", dangerTint);
+            RemoveMenuIcon.Source = PackagedIconTintCache.Get("icon_delete_forever.png", dangerTint);
         }
 
         /// <summary>
