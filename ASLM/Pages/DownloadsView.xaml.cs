@@ -675,14 +675,9 @@ namespace ASLM.Pages
         public string SelectedInfoBlockTitle => _selectedInfoBlock?.Title ?? L.Get(LocalizationKeys.Downloads_Details);
 
         /// <summary>
-        /// Rendered plain-text content of the selected information block, or an empty string.
+        /// Whether the selected block has an inline document to show.
         /// </summary>
-        public string SelectedInfoBlockText => _selectedInfoBlock?.RenderedContent ?? string.Empty;
-
-        /// <summary>
-        /// Whether the selected information block has text to show.
-        /// </summary>
-        public bool HasSelectedInfoBlockText => !string.IsNullOrWhiteSpace(SelectedInfoBlockText);
+        public bool HasSelectedInlineInfoBlock => _selectedInfoBlock?.InlineHtml != null;
 
         /// <summary>
         /// Whether the selected information block is shown as web content.
@@ -1108,9 +1103,12 @@ namespace ASLM.Pages
                     if (!retainedKeys.Contains(Categories[index].Category.GroupKey))
                         Categories.RemoveAt(index);
 
-            // Order the sidebar by the category sort order and title, moving entries instead of recreating them.
-            var ordered = Categories.OrderBy(category => category.Category.SortOrder)
-                .ThenBy(category => category.Title, StringComparer.OrdinalIgnoreCase).ToList();
+            // Keep each module's categories together and move existing entries into their provider-defined order.
+            var ordered = Categories.OrderBy(category => category.Category.ModuleName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(category => category.Category.SortOrder)
+                .ThenBy(category => category.Title, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(category => category.Category.GroupKey, StringComparer.OrdinalIgnoreCase)
+                .ToList();
             for (var index = 0; index < ordered.Count; index++)
                 if (!ReferenceEquals(Categories[index], ordered[index]))
                     Categories.Move(Categories.IndexOf(ordered[index]), index);
@@ -1320,8 +1318,6 @@ namespace ASLM.Pages
             }
 
             OnPropertyChanged(nameof(SelectedInfoBlockTitle));
-            OnPropertyChanged(nameof(SelectedInfoBlockText));
-            OnPropertyChanged(nameof(HasSelectedInfoBlockText));
         }
 
 
@@ -1639,6 +1635,7 @@ namespace ASLM.Pages
             // A different block has a different content height, so the measured height starts over.
             SelectedInfoBlockWebHeight = 1;
             SelectedInfoBlockSource = BuildInfoBlockSource(block);
+            BridgeContent.InfoBlockDocument.SetDocument(block?.InlineHtml);
             UpdateInfoBlockPreviewSource();
             RaiseInfoBlockProperties();
         }
@@ -2052,6 +2049,7 @@ namespace ASLM.Pages
             AppendSignatureSegment(builder, category.GroupKey);
             AppendSignatureSegment(builder, category.Title);
             AppendSignatureSegment(builder, category.Description);
+            AppendSignatureSegment(builder, category.ModuleName);
             builder.Append(category.SortOrder).Append(';');
             builder.Append(category.Filters.Count).Append(';');
 
@@ -2295,8 +2293,7 @@ namespace ASLM.Pages
             OnPropertyChanged(nameof(HasMultipleInfoBlocks));
             OnPropertyChanged(nameof(HasSelectedInfoBlock));
             OnPropertyChanged(nameof(SelectedInfoBlockTitle));
-            OnPropertyChanged(nameof(SelectedInfoBlockText));
-            OnPropertyChanged(nameof(HasSelectedInfoBlockText));
+            OnPropertyChanged(nameof(HasSelectedInlineInfoBlock));
             OnPropertyChanged(nameof(HasSelectedInfoBlockWebContent));
             OnPropertyChanged(nameof(SelectedInfoBlockWebHeight));
         }
@@ -2932,11 +2929,6 @@ namespace ASLM.Pages
             private readonly Func<DownloadInfoBlockViewModel, Task> _selectAction;
 
             /// <summary>
-            /// Homepage URL of the item, used to resolve relative links in the rendered text; may be null.
-            /// </summary>
-            private readonly string? _baseUrl;
-
-            /// <summary>
             /// Whether the block is the selected tab.
             /// </summary>
             private bool _isSelected;
@@ -2951,8 +2943,7 @@ namespace ASLM.Pages
             {
                 Block = block;
                 _selectAction = selectAction;
-                _baseUrl = baseUrl;
-                RenderedContent = ResolveRenderedContent(block, baseUrl);
+                InlineHtml = ResolveInlineHtml(block, baseUrl);
                 SelectCommand = new Command(async () => await _selectAction(this));
             }
 
@@ -2975,9 +2966,9 @@ namespace ASLM.Pages
             public string Title => string.IsNullOrWhiteSpace(Block.Title) ? L.Get(LocalizationKeys.Downloads_Details) : Block.Title;
 
             /// <summary>
-            /// Plain-text rendering of the block content; empty when the block is shown as web content or has no content.
+            /// Inline document body, or null when the block uses a URL or has no content.
             /// </summary>
-            public string RenderedContent { get; private set; }
+            public string? InlineHtml { get; }
 
             /// <summary>
             /// Location of the web content of the block, or an empty string.
@@ -2988,11 +2979,6 @@ namespace ASLM.Pages
             /// Address the block was loaded from; relative content locations are resolved against it.
             /// </summary>
             public string SourceUrl => Block.SourceUrl;
-
-            /// <summary>
-            /// Whether the block has rendered text.
-            /// </summary>
-            public bool HasTextContent => !string.IsNullOrWhiteSpace(RenderedContent);
 
             /// <summary>
             /// Whether the block points at web content.
@@ -3019,36 +3005,26 @@ namespace ASLM.Pages
             }
 
             /// <summary>
-            /// Renders the block text again and raises the notifications of the texts that depend on the language.
+            /// Refreshes the fallback tab title when the language changes.
             /// </summary>
-            public void RefreshLocalizedText()
-            {
-                RenderedContent = ResolveRenderedContent(Block, _baseUrl);
-                OnPropertyChanged(nameof(Title));
-                OnPropertyChanged(nameof(RenderedContent));
-                OnPropertyChanged(nameof(HasTextContent));
-            }
+            public void RefreshLocalizedText() => OnPropertyChanged(nameof(Title));
 
 
             // Content resolution
 
             /// <summary>
-            /// Returns the plain-text rendering of a block, or an empty string when the block points at dedicated
-            /// web content (HTML file, HTML URL or web format) that is shown in the web view instead.
+            /// Preserves inline HTML and escapes plain text so both can be read and selected in the document preview.
             /// </summary>
-            private static string ResolveRenderedContent(DownloadCatalogInfoBlock block, string? baseUrl)
+            private static string? ResolveInlineHtml(DownloadCatalogInfoBlock block, string? baseUrl)
             {
-                // Blocks that point at web content are displayed in the web view, so they get no text rendering.
-                if (!string.IsNullOrWhiteSpace(block.ContentUrl))
-                {
-                    var format = (block.Format ?? string.Empty).Trim().ToLowerInvariant();
-                    if (format is "html-file" or "html-url" or "web")
-                    {
-                        return string.Empty;
-                    }
-                }
+                var format = (block.Format ?? string.Empty).Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(block.Content) ||
+                    (!string.IsNullOrWhiteSpace(block.ContentUrl) && format is ("html-file" or "html-url" or "web")))
+                    return null;
 
-                return InfoBlockTextFormatter.Render(block, baseUrl);
+                if (format == "html") return block.Content;
+                var text = InfoBlockTextFormatter.Render(block, baseUrl);
+                return string.IsNullOrWhiteSpace(text) ? null : $"<pre class=\"plain-text\">{WebUtility.HtmlEncode(text)}</pre>";
             }
 
 
@@ -3072,13 +3048,6 @@ namespace ASLM.Pages
         private static class InfoBlockTextFormatter
         {
             // Patterns
-
-            /// <summary>
-            /// Matches a complete HTML script element including its content.
-            /// </summary>
-            private static readonly Regex ScriptRegex = new(
-                "<script\\b[^<]*(?:(?!</script>)<[^<]*)*</script>",
-                RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
             /// <summary>
             /// Matches a fenced markdown code block with an optional language name.
@@ -3142,7 +3111,6 @@ namespace ASLM.Pages
                 {
                     return format switch
                     {
-                        "html" => ConvertHtmlToText(block.Content, baseUrl),
                         "markdown" or "md" => ConvertMarkdownToText(block.Content, baseUrl),
                         _ => NormalizePlainText(block.Content)
                     };
@@ -3279,53 +3247,6 @@ namespace ASLM.Pages
 
                 return builder.ToString().Trim();
             }
-
-            /// <summary>
-            /// Reduces lightweight HTML into a readable plain-text representation.
-            /// </summary>
-            private static string ConvertHtmlToText(string html, string? baseUrl)
-            {
-                // Remove scripts, then turn block-level tags into line breaks and list or code markers.
-                var sanitized = ScriptRegex.Replace(html ?? string.Empty, string.Empty);
-                sanitized = Regex.Replace(sanitized, "(?i)<br\\s*/?>", "\n");
-                sanitized = Regex.Replace(sanitized, "(?i)</p\\s*>", "\n\n");
-                sanitized = Regex.Replace(sanitized, "(?i)</div\\s*>", "\n");
-                sanitized = Regex.Replace(sanitized, "(?i)</li\\s*>", "\n");
-                sanitized = Regex.Replace(sanitized, "(?i)<li\\b[^>]*>", "- ");
-                sanitized = Regex.Replace(sanitized, "(?i)</h[1-6]\\s*>", "\n\n");
-                sanitized = Regex.Replace(sanitized, "(?i)<h[1-6]\\b[^>]*>", string.Empty);
-                sanitized = Regex.Replace(sanitized, "(?i)<pre\\b[^>]*>", "\n");
-                sanitized = Regex.Replace(sanitized, "(?i)</pre\\s*>", "\n");
-                sanitized = Regex.Replace(sanitized, "(?i)<code\\b[^>]*>", "`");
-                sanitized = Regex.Replace(sanitized, "(?i)</code\\s*>", "`");
-
-                // Images become a text placeholder (with the alt text or the resolved address).
-                sanitized = Regex.Replace(sanitized, "(?i)<img\\b[^>]*alt\\s*=\\s*['\"]([^'\"]*)['\"][^>]*>",
-                    match => L.Get(LocalizationKeys.Downloads_ImagePlaceholderFormat, match.Groups[1].Value));
-                sanitized = Regex.Replace(sanitized, "(?i)<img\\b[^>]*src\\s*=\\s*['\"]([^'\"]*)['\"][^>]*>", match =>
-                {
-                    var url = AbsolutizeUrl(match.Groups[1].Value, baseUrl);
-                    return string.IsNullOrWhiteSpace(url)
-                        ? L.Get(LocalizationKeys.Downloads_ImagePlaceholder)
-                        : L.Get(LocalizationKeys.Downloads_ImagePlaceholderFormat, url);
-                });
-
-                // Links keep their text and show the resolved address after it.
-                sanitized = Regex.Replace(sanitized, "(?i)<a\\b[^>]*href\\s*=\\s*['\"]([^'\"]*)['\"][^>]*>(.*?)</a>", match =>
-                {
-                    var href = AbsolutizeUrl(WebUtility.HtmlDecode(match.Groups[1].Value), baseUrl);
-                    var label = ConvertHtmlToText(match.Groups[2].Value, baseUrl);
-                    return string.IsNullOrWhiteSpace(href) ? label : $"{label} ({href})";
-                }, RegexOptions.Singleline);
-
-                // Strip the remaining tags, decode entities and collapse the surplus whitespace.
-                sanitized = Regex.Replace(sanitized, "<[^>]+>", string.Empty);
-                sanitized = WebUtility.HtmlDecode(sanitized);
-                sanitized = Regex.Replace(sanitized, "[ \t]+\n", "\n");
-                sanitized = Regex.Replace(sanitized, "\n{3,}", "\n\n");
-                return sanitized.Trim();
-            }
-
 
             // Paragraph helpers
 

@@ -983,6 +983,11 @@ namespace ASLM.Models
     public class DownloadCatalogCategory
     {
         /// <summary>
+        /// Name of the module whose catalog supplies the group position in the sidebar.
+        /// </summary>
+        internal string ModuleName { get; set; } = string.Empty;
+
+        /// <summary>
         /// Shared grouping key by which equivalent categories of different modules were merged.
         /// </summary>
         public string GroupKey { get; set; } = string.Empty;
@@ -998,7 +1003,7 @@ namespace ASLM.Models
         public string Description { get; set; } = string.Empty;
 
         /// <summary>
-        /// Position of the category relative to the other categories.
+        /// Position of the category within the supplying module.
         /// </summary>
         public int SortOrder { get; set; }
 

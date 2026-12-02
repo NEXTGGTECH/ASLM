@@ -407,15 +407,13 @@
                                         </FlexLayout>
                                     </ScrollView>
 
-                                    <Border IsVisible="{Binding HasSelectedInfoBlockText}"
-                                            Background="{DynamicResource BackgroundSecondary}"
+                                    <Border Background="{DynamicResource BackgroundSecondary}"
                                             StrokeThickness="0"
                                             StrokeShape="RoundRectangle 8"
-                                            Padding="14">
-                                        <Label Text="{Binding SelectedInfoBlockText}"
-                                               FontSize="12"
-                                               TextColor="{DynamicResource LabelPrimary}"
-                                               LineBreakMode="WordWrap" />
+                                            Padding="0"
+                                            IsVisible="{Binding HasSelectedInlineInfoBlock}">
+                                        <downloads:RepositoryDocumentView x:Name="InfoBlockDocumentView"
+                                                                          IsVisible="False" />
                                     </Border>
 
                                     <Border IsVisible="{Binding HasSelectedInfoBlockWebContent}"
