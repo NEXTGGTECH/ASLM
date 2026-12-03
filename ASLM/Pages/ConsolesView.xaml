@@ -24,7 +24,7 @@
 
     <Grid RowDefinitions="Auto,*"
           RowSpacing="12"
-          Padding="4">
+          Padding="0">
 
         <Grid Grid.Row="0">
             <VerticalStackLayout>
@@ -40,8 +40,7 @@
               Grid.Row="1"
               ColumnDefinitions="260,260,*"
               ColumnSpacing="8"
-              RowSpacing="12"
-              Margin="0,4,0,0">
+              RowSpacing="12">
 
             <Border x:Name="ModulesPanel"
                     Grid.Column="0"
@@ -96,8 +95,6 @@
                             </CollectionView.ItemTemplate>
                         </CollectionView>
                         <controls:AppScrollBar HorizontalOptions="End"
-                                               WidthRequest="8"
-                                               MinimumWidthRequest="8"
                                                Margin="0,12"
                                                ZIndex="1"
                                                Target="{x:Reference ModulesCollection}"
@@ -159,8 +156,6 @@
                             </CollectionView.ItemTemplate>
                         </CollectionView>
                         <controls:AppScrollBar HorizontalOptions="End"
-                                               WidthRequest="8"
-                                               MinimumWidthRequest="8"
                                                Margin="0,12"
                                                ZIndex="1"
                                                Target="{x:Reference SessionsCollection}"
@@ -191,8 +186,6 @@
                                                     HorizontalOptions="Fill"
                                                     VerticalOptions="Fill" />
                         <controls:AppScrollBar HorizontalOptions="End"
-                                               WidthRequest="8"
-                                               MinimumWidthRequest="8"
                                                Margin="0,8"
                                                ZIndex="1"
                                                Target="{x:Reference ConsoleOutputHost}"

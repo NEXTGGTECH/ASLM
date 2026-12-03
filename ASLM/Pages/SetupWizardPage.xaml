@@ -229,7 +229,7 @@
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
                     </ScrollView>
-                    <controls:AppScrollBar Grid.Column="1" Target="{x:Reference ModuleListScroll}" />
+                    <controls:AppScrollBar Grid.Column="1" Margin="4,0,0,0" Target="{x:Reference ModuleListScroll}" />
                     <Label x:Name="ModuleListMessageLabel"
                            IsVisible="False"
                            FontSize="14"
@@ -290,7 +290,7 @@
                                                         HorizontalOptions="Fill"
                                                         VerticalOptions="Fill" />
                         </Border>
-                        <controls:AppScrollBar Grid.Column="1" Target="{x:Reference InstallLogConsole}" />
+                        <controls:AppScrollBar Grid.Column="1" Margin="4,0,0,0" Target="{x:Reference InstallLogConsole}" />
                     </Grid>
                 </Grid>
             </Grid>

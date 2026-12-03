@@ -4,6 +4,7 @@
 
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ASLM.Controls"
              xmlns:settings="clr-namespace:ASLM.Controls.Settings"
              xmlns:downloads="clr-namespace:ASLM.Controls.Downloads"
              x:Class="ASLM.Controls.Downloads.BridgeDownloadsView"
@@ -114,7 +115,7 @@
                     <downloads:DownloadFilterLayout BindableLayout.ItemsSource="{Binding Filters}"
                                                     ColumnSpacing="4"
                                                     RowSpacing="4"
-                                                    Padding="2,0">
+                                                    Padding="0">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource DownloadsChipBorderStyle}"
@@ -143,8 +144,9 @@
                     </downloads:DownloadFilterLayout>
                 </ScrollView>
 
-                <Grid Grid.Row="3">
-                    <CollectionView IsVisible="{Binding HasCurrentItems}"
+                <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+                    <CollectionView x:Name="DownloadItemList"
+                                    IsVisible="{Binding HasCurrentItems}"
                                     HandlerChanged="OnDownloadListReady"
                                     Loaded="OnDownloadListReady"
                                     SelectionMode="None"
@@ -203,6 +205,9 @@
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
+                    <controls:AppScrollBar Grid.Column="1"
+                                           Margin="4,0,0,0"
+                                           Target="{x:Reference DownloadItemList}" />
 
                     <VerticalStackLayout IsVisible="{Binding IsItemListEmptyVisible}"
                                          VerticalOptions="Center"
@@ -255,7 +260,7 @@
                 </Grid>
 
                 <Grid Grid.Row="1">
-                    <Grid IsVisible="{Binding HasSelectedItem}">
+                    <Grid IsVisible="{Binding HasSelectedItem}" ColumnDefinitions="*,Auto">
                         <ScrollView x:Name="DetailScrollView"
                                     VerticalScrollBarVisibility="Never">
                             <VerticalStackLayout Spacing="8"
@@ -407,15 +412,13 @@
                                         </FlexLayout>
                                     </ScrollView>
 
-                                    <Border IsVisible="{Binding HasSelectedInfoBlockText}"
-                                            Background="{DynamicResource BackgroundSecondary}"
+                                    <Border Background="{DynamicResource BackgroundSecondary}"
                                             StrokeThickness="0"
                                             StrokeShape="RoundRectangle 8"
-                                            Padding="14">
-                                        <Label Text="{Binding SelectedInfoBlockText}"
-                                               FontSize="12"
-                                               TextColor="{DynamicResource LabelPrimary}"
-                                               LineBreakMode="WordWrap" />
+                                            Padding="0"
+                                            IsVisible="{Binding HasSelectedInlineInfoBlock}">
+                                        <downloads:RepositoryDocumentView x:Name="InfoBlockDocumentView"
+                                                                          IsVisible="False" />
                                     </Border>
 
                                     <Border IsVisible="{Binding HasSelectedInfoBlockWebContent}"
@@ -435,6 +438,9 @@
                                 </VerticalStackLayout>
                             </VerticalStackLayout>
                         </ScrollView>
+                        <controls:AppScrollBar Grid.Column="1"
+                                               Margin="4,0,0,0"
+                                               Target="{x:Reference DetailScrollView}" />
                     </Grid>
 
                     <VerticalStackLayout IsVisible="{Binding IsDetailEmptyVisible}"
@@ -474,11 +480,17 @@
                     Padding="8"
                     MaximumHeightRequest="280"
                     AbsoluteLayout.LayoutBounds="0,0,0,0">
-                <ScrollView VerticalScrollBarVisibility="Default">
-                    <VerticalStackLayout Spacing="8"
-                                         BindableLayout.ItemsSource="{Binding Variants}"
-                                         BindableLayout.ItemTemplate="{StaticResource DownloadVariantCardTemplate}" />
-                </ScrollView>
+                <Grid ColumnDefinitions="*,Auto">
+                    <ScrollView x:Name="VariantMenuScroll" VerticalScrollBarVisibility="Never">
+                        <VerticalStackLayout Spacing="8"
+                                             BindableLayout.ItemsSource="{Binding Variants}"
+                                             BindableLayout.ItemTemplate="{StaticResource DownloadVariantCardTemplate}" />
+                    </ScrollView>
+                    <controls:AppScrollBar Grid.Column="1"
+                                           Margin="4,0,0,0"
+                                           Target="{x:Reference VariantMenuScroll}"
+                                           ThumbStyle="{StaticResource AppScrollBarPanelThumbStyle}" />
+                </Grid>
             </Border>
         </AbsoluteLayout>
 

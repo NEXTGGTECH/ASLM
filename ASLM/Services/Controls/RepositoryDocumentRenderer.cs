@@ -3,7 +3,7 @@
 namespace ASLM.Services.Controls
 {
     /// <summary>
-    /// Applies the application palette to GitHub-rendered documentation without enabling repository scripts.
+    /// Applies the application palette to repository and download documentation without enabling repository scripts.
     /// </summary>
     internal static class RepositoryDocumentRenderer
     {
@@ -11,7 +11,7 @@ namespace ASLM.Services.Controls
         /// Wraps the rendered fragment in a responsive, passive document suitable for an embedded preview.
         /// The content security policy blocks scripts, frames and form submission, and allows only HTTPS or data images.
         /// </summary>
-        /// <param name="html">Rendered GitHub HTML fragment placed inside the document body.</param>
+        /// <param name="html">Rendered HTML fragment placed inside the document body.</param>
         /// <param name="foreground">CSS color of the body text.</param>
         /// <param name="background">CSS color of the document background.</param>
         /// <param name="link">CSS color of hyperlinks.</param>
@@ -25,13 +25,14 @@ namespace ASLM.Services.Controls
             <meta name="referrer" content="no-referrer">
             <style>
             html,body { margin:0; padding:0; background:{{background}}; color:{{foreground}}; }
-            body { padding:14px; font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; overflow-wrap:anywhere; }
+            body { padding:14px; font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; overflow-wrap:anywhere; user-select:text; }
             * { box-sizing:border-box; max-width:100%; }
             a { color:{{link}}; } img { height:auto; } svg { max-width:100%; }
             h1,h2 { border-bottom:1px solid {{separator}}; padding-bottom:.3em; }
             h1 { font-size:2em; } h2 { font-size:1.5em; } h3 { font-size:1.25em; }
             pre { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; border:1px solid {{separator}}; border-radius:6px; }
             code { font-family:ui-monospace,Consolas,monospace; font-size:.9em; }
+            pre.plain-text { border:0; padding:0; font:inherit; font-size:12px; }
             blockquote { margin-left:0; padding-left:12px; border-left:3px solid {{separator}}; }
             table { border-collapse:collapse; display:block; overflow-x:auto; }
             td,th { border:1px solid {{separator}}; padding:6px 10px; }

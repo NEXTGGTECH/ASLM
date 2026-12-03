@@ -138,8 +138,10 @@ namespace ASLM.Services.Downloads
                     .ToList(),
                 Categories = categoryBuilders.Values
                     .Select(builder => builder.ToCategory(_stateStore))
-                    .OrderBy(category => category.SortOrder)
+                    .OrderBy(category => category.ModuleName, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(category => category.SortOrder)
                     .ThenBy(category => category.Title, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(category => category.GroupKey, StringComparer.OrdinalIgnoreCase)
                     .ToList()
             };
         }
@@ -249,7 +251,7 @@ namespace ASLM.Services.Downloads
                 try
                 {
                     // Merge the provider's filters into the shared category first.
-                    var categoryBuilder = GetOrCreateCategoryBuilder(categoryBuilders, groupKey, category);
+                    var categoryBuilder = GetOrCreateCategoryBuilder(categoryBuilders, groupKey, module.Name, category);
                     var updatedCategories = new HashSet<CategoryBuilder> { categoryBuilder };
                     foreach (var filterPayload in itemResponse.Filters)
                     {
@@ -280,7 +282,7 @@ namespace ASLM.Services.Downloads
 
                         var itemCategoryBuilder = string.Equals(resourceGroupKey, categoryBuilder.GroupKey, StringComparison.OrdinalIgnoreCase)
                             ? categoryBuilder
-                            : GetOrCreateCategoryBuilder(categoryBuilders, resourceGroupKey, category);
+                            : GetOrCreateCategoryBuilder(categoryBuilders, resourceGroupKey, module.Name, category);
 
                         MergeItem(itemCategoryBuilder, module, category, item);
                         updatedCategories.Add(itemCategoryBuilder);
@@ -434,19 +436,21 @@ namespace ASLM.Services.Downloads
         /// </summary>
         /// <param name="categoryBuilders">Merged categories by group key.</param>
         /// <param name="groupKey">Group key that identifies the merged category.</param>
+        /// <param name="moduleName">Name of the module that supplied the category.</param>
         /// <param name="category">Bridge category that is being merged.</param>
         private static CategoryBuilder GetOrCreateCategoryBuilder(
             IDictionary<string, CategoryBuilder> categoryBuilders,
             string groupKey,
+            string moduleName,
             ModuleDownloadCategoryPayload category)
         {
             if (categoryBuilders.TryGetValue(groupKey, out var existing))
             {
-                existing.Merge(category);
+                existing.Merge(moduleName, category);
                 return existing;
             }
 
-            var builder = new CategoryBuilder(groupKey, category);
+            var builder = new CategoryBuilder(groupKey, moduleName, category);
             categoryBuilders[groupKey] = builder;
             return builder;
         }
@@ -567,9 +571,10 @@ namespace ASLM.Services.Downloads
             /// <summary>
             /// Seeds one aggregate category from the first payload.
             /// </summary>
-            public CategoryBuilder(string groupKey, ModuleDownloadCategoryPayload category)
+            public CategoryBuilder(string groupKey, string moduleName, ModuleDownloadCategoryPayload category)
             {
                 GroupKey = groupKey;
+                ModuleName = moduleName;
                 Title = category.Title;
                 Description = category.Description;
                 SortOrder = category.SortOrder;
@@ -584,6 +589,11 @@ namespace ASLM.Services.Downloads
             public string GroupKey { get; }
 
             /// <summary>
+            /// Name of the first module in sidebar order that contributes to this group.
+            /// </summary>
+            public string ModuleName { get; private set; }
+
+            /// <summary>
             /// Display title; the first non-empty title of any provider wins.
             /// </summary>
             public string Title { get; private set; }
@@ -594,7 +604,7 @@ namespace ASLM.Services.Downloads
             public string Description { get; private set; }
 
             /// <summary>
-            /// Position of the category in the catalog; the first non-zero value of any provider wins.
+            /// Position of the category inside its module's catalog.
             /// </summary>
             public int SortOrder { get; private set; }
 
@@ -612,9 +622,9 @@ namespace ASLM.Services.Downloads
             // Merging
 
             /// <summary>
-            /// Merges missing category metadata from a later payload.
+            /// Merges missing metadata and selects a sidebar position independently of provider completion order.
             /// </summary>
-            public void Merge(ModuleDownloadCategoryPayload category)
+            public void Merge(string moduleName, ModuleDownloadCategoryPayload category)
             {
                 if (string.IsNullOrWhiteSpace(Title) && !string.IsNullOrWhiteSpace(category.Title))
                 {
@@ -626,8 +636,10 @@ namespace ASLM.Services.Downloads
                     Description = category.Description;
                 }
 
-                if (SortOrder == 0 && category.SortOrder != 0)
+                var moduleOrder = StringComparer.OrdinalIgnoreCase.Compare(moduleName, ModuleName);
+                if (moduleOrder < 0 || (moduleOrder == 0 && category.SortOrder < SortOrder))
                 {
+                    ModuleName = moduleName;
                     SortOrder = category.SortOrder;
                 }
             }
@@ -658,6 +670,7 @@ namespace ASLM.Services.Downloads
                 return new DownloadCatalogCategory
                 {
                     GroupKey = GroupKey,
+                    ModuleName = ModuleName,
                     Title = Title,
                     Description = Description,
                     SortOrder = SortOrder,

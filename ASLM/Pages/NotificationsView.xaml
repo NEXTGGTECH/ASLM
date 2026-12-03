@@ -2,6 +2,7 @@
 
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ASLM.Controls"
              x:Class="ASLM.Pages.NotificationsView"
              x:Name="RootView"
              BackgroundColor="Transparent">
@@ -82,7 +83,7 @@
                 </Grid>
 
                 <!-- Notification list -->
-                <Grid Grid.Row="2">
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
                     <CollectionView x:Name="NotificationList"
                                     SelectionMode="None"
                                     ItemsUpdatingScrollMode="KeepScrollOffset"
@@ -232,6 +233,10 @@
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
+                    <controls:AppScrollBar Grid.Column="1"
+                                           Margin="8,0,0,0"
+                                           Target="{x:Reference NotificationList}"
+                                           ThumbStyle="{StaticResource AppScrollBarPanelThumbStyle}" />
 
                     <VerticalStackLayout IsVisible="{Binding IsEmptyVisible}"
                                          VerticalOptions="Center"

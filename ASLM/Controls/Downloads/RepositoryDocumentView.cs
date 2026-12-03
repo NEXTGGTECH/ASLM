@@ -90,6 +90,8 @@ namespace ASLM.Controls.Downloads
         /// <param name="html">Document body to display, or null to clear and hide the view.</param>
         public void SetDocument(string? html)
         {
+            if (_fragment == html && IsVisible == (html != null)) return;
+
             // Reset the height to one pixel so the previous document's size never lingers, then render the new one.
             _fragment = html;
             _rendered = null;
@@ -223,7 +225,7 @@ namespace ASLM.Controls.Downloads
 
         /// <summary>
         /// Renders with the LabelPrimary, BackgroundSecondary, ActionBlue and Separator palette colors;
-        /// no GitHub request is needed for a theme change.
+        /// the HTML fragment is reused on theme changes.
         /// </summary>
         private void Render()
         {

@@ -32,12 +32,16 @@
                            Text="Settings"
                            Style="{StaticResource SettingsDialogTitleLabelStyle}" />
 
-                    <ScrollView x:Name="CategoryScroll"
-                                Grid.Row="1"
-                                Margin="0,4,0,0"
-                                VerticalScrollBarVisibility="Never">
-                        <settings:SettingsCategorySelectorView x:Name="CategorySelector" />
-                    </ScrollView>
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                        <ScrollView x:Name="CategoryScroll"
+                                    VerticalScrollBarVisibility="Never">
+                            <settings:SettingsCategorySelectorView x:Name="CategorySelector" />
+                        </ScrollView>
+                        <controls:AppScrollBar Grid.Column="1"
+                                               Margin="4,0,0,0"
+                                               Target="{x:Reference CategoryScroll}"
+                                               ThumbStyle="{StaticResource AppScrollBarPanelThumbStyle}" />
+                    </Grid>
                 </Grid>
             </Border>
 
@@ -122,6 +126,7 @@
 
                     <controls:AppScrollBar x:Name="SettingsScrollBarTrack"
                                            Grid.Column="1"
+                                           Margin="4,0,0,0"
                                            Target="{x:Reference SettingsScroll}" />
 
                     <ContentView x:Name="ModuleSectionNavigationContainer"
@@ -136,7 +141,8 @@
                             </DataTrigger>
                         </ContentView.Triggers>
 
-                        <Border Style="{StaticResource SettingsModuleSectionSidebarBorderStyle}">
+                        <Border Style="{StaticResource SettingsModuleSectionSidebarBorderStyle}"
+                                Margin="4,0,0,0">
                             <settings:ModuleSettingsSectionSelectorView />
                         </Border>
                     </ContentView>

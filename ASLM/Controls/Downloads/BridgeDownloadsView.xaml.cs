@@ -123,6 +123,11 @@ namespace ASLM.Controls.Downloads
         /// </summary>
         public WebView InfoBlockBrowser => InfoBlockWebView;
 
+        /// <summary>
+        /// Preview that renders and allows selecting inline documentation and plain text.
+        /// </summary>
+        public RepositoryDocumentView InfoBlockDocument => InfoBlockDocumentView;
+
 
         // Download list
 

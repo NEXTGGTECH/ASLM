@@ -6,8 +6,7 @@
              x:Class="ASLM.Pages.AslmApiView">
 
     <Grid RowDefinitions="Auto,Auto,*"
-          RowSpacing="12"
-          Padding="4">
+          RowSpacing="12">
 
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto"
@@ -40,8 +39,7 @@
                 Stroke="{DynamicResource Separator}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 8"
-                Padding="8"
-                Margin="0,4,0,0">
+                Padding="8">
             <Label Text="{Binding ServerUrl}"
                    FontSize="13"
                    TextColor="{DynamicResource LabelPrimary}"
@@ -56,27 +54,25 @@
                    Text="Hosts"
                    FontSize="16"
                    FontAttributes="Bold"
-                   TextColor="{DynamicResource LabelPrimary}"
-                   Margin="0,4,0,0" />
+                   TextColor="{DynamicResource LabelPrimary}"/>
 
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <Grid Grid.Row="1">
                 <Border BackgroundColor="{DynamicResource BackgroundSecondary}"
                         Stroke="{DynamicResource Separator}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 8"
-                        Padding="0">
-                    <Grid>
+                        Padding="8">
+                    <Grid ColumnDefinitions="*,Auto">
                         <ScrollView x:Name="HostsScroll"
                                     Orientation="Vertical"
                                     VerticalScrollBarVisibility="Never"
                                     HorizontalScrollBarVisibility="Never">
-                            <VerticalStackLayout Spacing="0"
+                            <VerticalStackLayout Spacing="8"
                                                  BindableLayout.ItemsSource="{Binding Hosts}">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate>
                                         <Grid RowDefinitions="Auto,Auto,Auto"
-                                              RowSpacing="4"
-                                              Padding="8">
+                                              RowSpacing="4">
                                             <HorizontalStackLayout Spacing="8">
                                                 <Label Text="{Binding Title}"
                                                        FontSize="14"
@@ -125,7 +121,7 @@
                                                      HeightRequest="1"
                                                      Color="{DynamicResource Separator}"
                                                      Opacity="0.5"
-                                                     Margin="0,2,0,-8" />
+                                                     Margin="0,2,0,0" />
                                         </Grid>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
@@ -147,10 +143,12 @@
                                 </DataTrigger>
                             </Label.Triggers>
                         </Label>
+                        <controls:AppScrollBar Grid.Column="1"
+                                               Target="{x:Reference HostsScroll}"
+                                               ThumbStyle="{StaticResource AppScrollBarPanelThumbStyle}"
+                                               Margin="8,4,0,4"/>
                     </Grid>
                 </Border>
-                <controls:AppScrollBar Grid.Column="1"
-                                       Target="{x:Reference HostsScroll}" />
             </Grid>
         </Grid>
     </Grid>

@@ -120,6 +120,10 @@
         <Setter Property="CornerRadius" Value="4" />
     </Style>
 
+    <Style x:Key="AppScrollBarPanelThumbStyle" TargetType="BoxView" BasedOn="{StaticResource AppScrollBarThumbStyle}">
+        <Setter Property="Color" Value="{DynamicResource LabelSecondary}" />
+    </Style>
+
     <Style TargetType="ActivityIndicator">
         <Setter Property="Color" Value="{DynamicResource ActionBlue}" />
     </Style>

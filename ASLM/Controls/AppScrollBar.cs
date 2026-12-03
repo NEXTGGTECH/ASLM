@@ -89,7 +89,7 @@ namespace ASLM.Controls
         public AppScrollBar()
         {
             // The bar stays hidden and transparent until a target actually needs scrolling.
-            WidthRequest = MinimumWidthRequest = 12;
+            WidthRequest = MinimumWidthRequest = 4;
             BackgroundColor = Colors.Transparent;
             HorizontalOptions = LayoutOptions.Center;
             VerticalOptions = LayoutOptions.Fill;
