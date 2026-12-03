@@ -22,6 +22,15 @@ namespace ASLM.Services.Downloads
         // Fields
 
         /// <summary>
+        /// Sends requests to the temporary local Ollama server directly.
+        /// </summary>
+        private static readonly HttpClient OllamaHttpClient = new(new SocketsHttpHandler
+        {
+            UseProxy = false,
+            AllowAutoRedirect = false
+        });
+
+        /// <summary>
         /// Loads module manifests and guards module content during install operations.
         /// </summary>
         private readonly ModuleInstaller _moduleInstaller;
@@ -62,7 +71,7 @@ namespace ASLM.Services.Downloads
         private readonly DownloadQueue _downloadQueue;
 
         /// <summary>
-        /// HTTP client used for file downloads and the temporary Ollama endpoint.
+        /// HTTP client used for remote file downloads.
         /// </summary>
         private readonly HttpClient _httpClient;
 
@@ -856,58 +865,8 @@ namespace ASLM.Services.Downloads
             var modelsDirectory = ResolveTargetDirectory(module, targetRef);
             Directory.CreateDirectory(modelsDirectory);
 
-            // Locate the Ollama engine executable and pick a free loopback port for the temporary service.
-            var engineId = !string.IsNullOrWhiteSpace(action.EngineId)
-                ? action.EngineId
-                : "ollama-service";
-
-            var executablePath = _engineInstaller.GetEngineExecutablePath(engineId)
-                ?? throw new InvalidOperationException($"Engine '{engineId}' is not installed.");
-
-            var engineWorkingDirectory = Path.GetDirectoryName(executablePath) ?? GetRootDirectory();
             var port = AllocateLocalPort();
-
-            // Configure `ollama serve` to listen on that port and store models in the managed directory.
-            var psi = new ProcessStartInfo
-            {
-                FileName = executablePath,
-                Arguments = "serve",
-                WorkingDirectory = engineWorkingDirectory,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
-            };
-
-            psi.Environment["OLLAMA_HOST"] = $"127.0.0.1:{port}";
-            psi.Environment["OLLAMA_MODELS"] = modelsDirectory;
-
-            // Start the service and forward its console output to the log.
-            using var process = new Process { StartInfo = psi };
-            process.OutputDataReceived += (_, args) =>
-            {
-                if (!string.IsNullOrWhiteSpace(args.Data))
-                {
-                    log?.Report($"[ollama] {args.Data}");
-                }
-            };
-            process.ErrorDataReceived += (_, args) =>
-            {
-                if (!string.IsNullOrWhiteSpace(args.Data))
-                {
-                    log?.Report($"[ollama] {args.Data}");
-                }
-            };
-
-            if (!process.Start())
-            {
-                throw new InvalidOperationException("Temporary Ollama runtime could not be started.");
-            }
-
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            using var process = StartTemporaryOllama(action.EngineId, modelsDirectory, port, log, modelName);
 
             // Pull through the HTTP API once the service answers; the process is always stopped afterwards.
             try
@@ -961,58 +920,8 @@ namespace ASLM.Services.Downloads
             var modelsDirectory = ResolveTargetDirectory(module, targetRef);
             Directory.CreateDirectory(modelsDirectory);
 
-            // Locate the Ollama engine executable and pick a free loopback port for the temporary service.
-            var engineId = !string.IsNullOrWhiteSpace(action.EngineId)
-                ? action.EngineId
-                : "ollama-service";
-
-            var executablePath = _engineInstaller.GetEngineExecutablePath(engineId)
-                ?? throw new InvalidOperationException($"Engine '{engineId}' is not installed.");
-
-            var engineWorkingDirectory = Path.GetDirectoryName(executablePath) ?? GetRootDirectory();
             var port = AllocateLocalPort();
-
-            // Configure `ollama serve` to listen on that port and use the managed models directory.
-            var psi = new ProcessStartInfo
-            {
-                FileName = executablePath,
-                Arguments = "serve",
-                WorkingDirectory = engineWorkingDirectory,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
-            };
-
-            psi.Environment["OLLAMA_HOST"] = $"127.0.0.1:{port}";
-            psi.Environment["OLLAMA_MODELS"] = modelsDirectory;
-
-            // Start the service and forward its console output to the log.
-            using var process = new Process { StartInfo = psi };
-            process.OutputDataReceived += (_, args) =>
-            {
-                if (!string.IsNullOrWhiteSpace(args.Data))
-                {
-                    log?.Report($"[ollama] {args.Data}");
-                }
-            };
-            process.ErrorDataReceived += (_, args) =>
-            {
-                if (!string.IsNullOrWhiteSpace(args.Data))
-                {
-                    log?.Report($"[ollama] {args.Data}");
-                }
-            };
-
-            if (!process.Start())
-            {
-                throw new InvalidOperationException("Temporary Ollama runtime could not be started.");
-            }
-
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            using var process = StartTemporaryOllama(action.EngineId, modelsDirectory, port, log);
 
             // Delete through the HTTP API once the service answers; the process is always stopped afterwards.
             try
@@ -1024,6 +933,119 @@ namespace ASLM.Services.Downloads
             {
                 TryStopProcess(process);
             }
+        }
+
+        /// <summary>
+        /// Starts a temporary Ollama server on loopback and forwards its output to the operation log.
+        /// </summary>
+        private Process StartTemporaryOllama(
+            string? engineId, string modelsDirectory, int port, IProgress<string>? log, string? modelToPull = null)
+        {
+            engineId = string.IsNullOrWhiteSpace(engineId) ? "ollama-service" : engineId;
+            var executablePath = _engineInstaller.GetEngineExecutablePath(engineId)
+                ?? throw new InvalidOperationException($"Engine '{engineId}' is not installed.");
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = executablePath,
+                Arguments = "serve",
+                WorkingDirectory = Path.GetDirectoryName(executablePath) ?? GetRootDirectory(),
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            startInfo.Environment["OLLAMA_HOST"] = $"127.0.0.1:{port}";
+            startInfo.Environment["OLLAMA_MODELS"] = modelsDirectory;
+            ConfigureOllamaProxy(startInfo, modelToPull);
+
+            // Forward both streams while the caller owns the server process.
+            var process = new Process { StartInfo = startInfo };
+            process.OutputDataReceived += ReportOutput;
+            process.ErrorDataReceived += ReportOutput;
+            var started = false;
+
+            try
+            {
+                started = process.Start();
+                if (!started)
+                {
+                    throw new InvalidOperationException("Temporary Ollama runtime could not be started.");
+                }
+
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+                return process;
+            }
+            catch
+            {
+                if (started)
+                {
+                    TryStopProcess(process);
+                }
+
+                process.Dispose();
+                throw;
+            }
+
+            // Preserve a common prefix for standard output and error lines.
+            void ReportOutput(object sender, DataReceivedEventArgs args)
+            {
+                if (!string.IsNullOrWhiteSpace(args.Data))
+                {
+                    log?.Report($"[ollama] {args.Data}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Passes a proxy for the selected registry to Ollama and preserves local proxy exclusions.
+        /// </summary>
+        private static void ConfigureOllamaProxy(ProcessStartInfo startInfo, string? modelToPull)
+        {
+            var environment = startInfo.Environment;
+            environment.TryGetValue("NO_PROXY", out var upperBypass);
+            environment.TryGetValue("no_proxy", out var lowerBypass);
+            var bypassEntries = $"{upperBypass},{lowerBypass},localhost,127.0.0.1,::1"
+                .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+            var bypass = string.Join(",", bypassEntries);
+            environment["NO_PROXY"] = bypass;
+            environment["no_proxy"] = bypass;
+
+            // Go reads proxy environment variables, so pass along the proxy .NET uses for the registry.
+            if (modelToPull is null || environment.ContainsKey("HTTPS_PROXY") || environment.ContainsKey("https_proxy")
+                || ResolveOllamaRegistry(modelToPull) is not { } registry)
+            {
+                return;
+            }
+
+            var proxy = HttpClient.DefaultProxy;
+            if (!proxy.IsBypassed(registry) && proxy.GetProxy(registry) is { } proxyUri && proxyUri != registry)
+            {
+                environment["HTTPS_PROXY"] = proxyUri.AbsoluteUri;
+            }
+        }
+
+        /// <summary>
+        /// Resolves the HTTPS origin used by an Ollama model reference for proxy selection.
+        /// </summary>
+        private static Uri? ResolveOllamaRegistry(string modelName)
+        {
+            // Ollama allows a registry before the last two components, namespace and model name.
+            var modelSeparator = modelName.LastIndexOf('/');
+            var registrySeparator = modelSeparator > 0 ? modelName.LastIndexOf('/', modelSeparator - 1) : -1;
+            var registry = registrySeparator < 0 ? "registry.ollama.ai" : modelName[..registrySeparator];
+            if (!registry.Contains("://", StringComparison.Ordinal))
+            {
+                registry = $"https://{registry}";
+            }
+
+            return Uri.TryCreate(registry, UriKind.Absolute, out var uri)
+                && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0 && uri.PathAndQuery == "/"
+                && uri.Fragment.Length == 0 ? uri : null;
         }
 
         /// <summary>
@@ -1044,7 +1066,7 @@ namespace ASLM.Services.Downloads
 
                 try
                 {
-                    using var response = await _httpClient.GetAsync(url, ct);
+                    using var response = await OllamaHttpClient.GetAsync(url, ct);
                     if (response.StatusCode is HttpStatusCode.OK)
                     {
                         return;
@@ -1084,7 +1106,8 @@ namespace ASLM.Services.Downloads
                 Content = new StringContent(requestPayload, Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
             };
 
-            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            using var response = await OllamaHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
+                .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
             await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -1206,7 +1229,7 @@ namespace ASLM.Services.Downloads
                 Content = new StringContent(requestPayload, Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
             };
 
-            using var response = await _httpClient.SendAsync(request, ct);
+            using var response = await OllamaHttpClient.SendAsync(request, ct);
             response.EnsureSuccessStatusCode();
         }
 
