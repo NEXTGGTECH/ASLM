@@ -2,6 +2,7 @@
 
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ASLM.Controls"
              xmlns:modules="clr-namespace:ASLM.Controls.Modules"
              x:Class="ASLM.Pages.ModulesView"
              x:Name="RootView">
@@ -10,42 +11,12 @@
         <TapGestureRecognizer Tapped="OnBackgroundTapped" />
     </ContentView.GestureRecognizers>
 
-    <Grid x:Name="DashboardRoot">
-        <CollectionView x:Name="DashboardView"
-                        ItemsSource="{Binding Modules}"
-                        SelectionMode="None">
-
-            <CollectionView.ItemsLayout>
-                <GridItemsLayout Orientation="Vertical"
-                                 Span="{Binding GridSpan}"
-                                 VerticalItemSpacing="4"
-                                 HorizontalItemSpacing="4" />
-            </CollectionView.ItemsLayout>
-
-            <CollectionView.Header>
-                <VerticalStackLayout Spacing="0"
-                                     Margin="0,0,0,8"
-                                     Padding="4">
-                    <Label x:Name="PageTitleLabel"
-                           Text="Modules"
-                           FontSize="24"
-                           FontAttributes="Bold"
-                           TextColor="{DynamicResource LabelPrimary}" />
-                </VerticalStackLayout>
-            </CollectionView.Header>
-
-            <CollectionView.EmptyView>
-                <Label x:Name="EmptyModulesLabel"
-                       Text="No modules found. Install modules via the Setup Wizard."
-                       FontSize="14"
-                       TextColor="{DynamicResource LabelSecondary}"
-                       HorizontalOptions="Center"
-                       VerticalOptions="Center"
-                       Margin="0,20,0,0" />
-            </CollectionView.EmptyView>
-
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
+    <Grid x:Name="DashboardRoot"
+          RowDefinitions="Auto,*"
+          RowSpacing="12">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <DataTemplate x:Key="ModuleCardTemplate">
                     <Border BackgroundColor="{DynamicResource BackgroundSecondary}"
                             Stroke="{DynamicResource Separator}"
                             StrokeThickness="1"
@@ -348,11 +319,49 @@
                         </Grid>
                     </Border>
                 </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+            </ResourceDictionary>
+        </Grid.Resources>
 
-        <!-- Keep card actions outside the virtualized item: cards must never clip a longer menu. -->
+        <VerticalStackLayout Grid.Row="0"
+                             Spacing="0">
+            <Label x:Name="PageTitleLabel"
+                   Text="Modules"
+                   FontSize="24"
+                   FontAttributes="Bold"
+                   TextColor="{DynamicResource LabelPrimary}" />
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <ScrollView x:Name="DashboardScroll"
+                        VerticalScrollBarVisibility="Never">
+                <Grid x:Name="ModuleCards"
+                      RowSpacing="8"
+                      ColumnSpacing="8"
+                      BindableLayout.ItemsSource="{Binding Modules}"
+                      BindableLayout.ItemTemplate="{StaticResource ModuleCardTemplate}" />
+            </ScrollView>
+            <Label x:Name="EmptyModulesLabel"
+                   Text="No modules found. Install modules via the Setup Wizard."
+                   FontSize="14"
+                   TextColor="{DynamicResource LabelSecondary}"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   Margin="0,20,0,0"
+                   IsVisible="False">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label" Binding="{Binding Modules.Count}" Value="0">
+                        <Setter Property="IsVisible" Value="True" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+            <controls:AppScrollBar Grid.Column="1"
+                                   Margin="8,0,0,0"
+                                   Target="{x:Reference DashboardScroll}"/>
+        </Grid>
+
+        <!-- Keep the action menu outside the scroll viewport so cards cannot clip it. -->
         <AbsoluteLayout x:Name="ModuleMenuLayer"
+                        Grid.RowSpan="2"
                         IsVisible="False"
                         ZIndex="10">
             <Grid BackgroundColor="Transparent"

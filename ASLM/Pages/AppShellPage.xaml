@@ -2,6 +2,7 @@
 
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ASLM.Controls"
              xmlns:dialogs="clr-namespace:ASLM.Controls.Dialogs"
              xmlns:models="clr-namespace:ASLM.Models"
              x:Class="ASLM.Pages.AppShellPage"
@@ -146,9 +147,14 @@
                     Clicked="OnCollapseClicked" />
 
             <!-- Scrollable nav list: Module Pages (top section) -->
-            <ScrollView Grid.Row="1" Margin="0,4,0,0">
-                <VerticalStackLayout x:Name="ModulePagePanel" Spacing="2" />
-            </ScrollView>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                <ScrollView x:Name="ModulePageScroll">
+                    <VerticalStackLayout x:Name="ModulePagePanel" Spacing="2" />
+                </ScrollView>
+                <controls:AppScrollBar Grid.Column="1"
+                                       Target="{x:Reference ModulePageScroll}"
+                                       ThumbStyle="{StaticResource AppScrollBarPanelThumbStyle}" />
+            </Grid>
 
             <!-- Separator -->
             <BoxView Grid.Row="2"
@@ -218,7 +224,7 @@
         <!-- Main Content Area -->
         <Grid Grid.Column="1">
             <ContentView x:Name="ContentArea"
-                         Padding="8"/>
+                         Padding="12"/>
 
             <!-- WebView (visible when a module page is selected) -->
             <WebView x:Name="Browser"

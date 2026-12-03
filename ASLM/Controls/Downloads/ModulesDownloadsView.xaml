@@ -92,6 +92,7 @@
                 </VerticalStackLayout>
             </ScrollView>
             <controls:AppScrollBar Grid.Column="1"
+                                   Margin="4,0,0,0"
                                    Target="{x:Reference ModulesScroll}" />
             <Label x:Name="EmptyLabel"
                    FontSize="14"

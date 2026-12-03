@@ -79,11 +79,6 @@ namespace ASLM.Pages
         private ModuleConsoleStore? _consoleStore;
 
         /// <summary>
-        /// Backing field of <see cref="GridSpan"/>.
-        /// </summary>
-        private int _gridSpan = 1;
-
-        /// <summary>
         /// Backing field of <see cref="MoreIconSource"/>.
         /// </summary>
         private ImageSource _moreIconSource = null!;
@@ -127,24 +122,6 @@ namespace ASLM.Pages
             }
         }
 
-        /// <summary>
-        /// Gets or sets the number of columns used by the responsive grid; recalculated from the view width.
-        /// </summary>
-        public int GridSpan
-        {
-            get => _gridSpan;
-            set
-            {
-                if (_gridSpan == value)
-                {
-                    return;
-                }
-
-                _gridSpan = value;
-                OnPropertyChanged();
-            }
-        }
-
 
         // Initialization
 
@@ -171,8 +148,7 @@ namespace ASLM.Pages
             _appData = appData;
             InitializeComponent();
             BindingContext = this;
-            DashboardView.HandlerChanged += OnDashboardViewHandlerChanged;
-            DashboardView.Scrolled += OnDashboardScrolled;
+            DashboardScroll.Scrolled += OnDashboardScrolled;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
             SizeChanged += OnSizeChanged;
@@ -258,16 +234,16 @@ namespace ASLM.Pages
         /// </summary>
         internal void FocusModule(string sourcePath)
         {
-            var module = Modules.FirstOrDefault(candidate =>
-                string.Equals(candidate.SourcePath, sourcePath, StringComparison.OrdinalIgnoreCase));
-
-            if (module == null || Dispatcher == null)
-            {
-                return;
-            }
-
             Dispatcher.Dispatch(() =>
-                DashboardView.ScrollTo(module, position: ScrollToPosition.MakeVisible, animate: true));
+            {
+                var card = ModuleCards.Children.OfType<View>().FirstOrDefault(candidate =>
+                    candidate.BindingContext is ModuleViewModel module &&
+                    string.Equals(module.SourcePath, sourcePath, StringComparison.OrdinalIgnoreCase));
+                if (card != null)
+                {
+                    _ = DashboardScroll.ScrollToAsync(card, ScrollToPosition.MakeVisible, animated: true);
+                }
+            });
         }
 
 
@@ -282,7 +258,7 @@ namespace ASLM.Pages
             ModuleInstaller installer,
             ModuleRunner runner)
         {
-            // A rebuilt or recycled card must not leave actions bound to its previous view model.
+            // Rebuilding the cards also invalidates the anchor of any open action menu.
             CloseAllMenus();
             Modules.Clear();
 
@@ -307,6 +283,8 @@ namespace ASLM.Pages
                 viewModel.SetRemoving(_removingSourcePaths.Contains(module.SourcePath));
                 Modules.Add(viewModel);
             }
+
+            ArrangeModuleCards();
         }
 
 
@@ -336,7 +314,7 @@ namespace ASLM.Pages
                 return;
             }
 
-            // Native gesture coordinates include collection scrolling and recycled item offsets on both platforms.
+            // Gesture coordinates already include the dashboard scroll offset.
             _menuAnchor = new Rect(dashboardPoint.X - localPoint.X, dashboardPoint.Y - localPoint.Y,
                 anchor.Width, anchor.Height);
             module.ToggleMenuCommand.Execute(null);
@@ -642,17 +620,16 @@ namespace ASLM.Pages
         private void OnSizeChanged(object? sender, EventArgs e)
         {
             CloseAllMenus();
-            RecalculateGridSpan();
+            ArrangeModuleCards();
         }
 
         /// <summary>
-        /// Dismisses actions before collection scrolling moves or recycles their anchor card.
+        /// Dismisses actions when scrolling moves their anchor card.
         /// </summary>
-        private void OnDashboardScrolled(object? sender, ItemsViewScrolledEventArgs e) => CloseAllMenus();
+        private void OnDashboardScrolled(object? sender, ScrolledEventArgs e) => CloseAllMenus();
 
         /// <summary>
-        /// Subscribes to update, console and theme changes, refreshes the cards and reapplies native list behavior
-        /// after the view enters the visual tree.
+        /// Subscribes to update, console and theme changes and refreshes the cards after the view enters the visual tree.
         /// </summary>
         private void OnLoaded(object? sender, EventArgs e)
         {
@@ -677,9 +654,7 @@ namespace ASLM.Pages
                 app.RequestedThemeChanged += OnApplicationRequestedThemeChanged;
             }
 
-            // Tint the card menu icons for the current palette and disable the native list transitions.
             RefreshMenuIcons();
-            DisableDashboardItemTransitions();
         }
 
         /// <summary>
@@ -740,14 +715,6 @@ namespace ASLM.Pages
             RemoveMenuIcon.Source = PackagedIconTintCache.Get("icon_delete_forever.png", dangerTint);
         }
 
-        /// <summary>
-        /// Removes native list entrance transitions whenever the dashboard's platform handler is attached or replaced.
-        /// </summary>
-        private void OnDashboardViewHandlerChanged(object? sender, EventArgs e)
-        {
-            DisableDashboardItemTransitions();
-        }
-
 
         // Background input
 
@@ -763,57 +730,34 @@ namespace ASLM.Pages
         // Layout calculation
 
         /// <summary>
-        /// Computes the number of columns that fit into the view width (minus 60) at <see cref="MinCardWidth"/>,
-        /// with at least one column. Keeps the current span until the view has a usable width.
+        /// Places cards in equal-width columns using the dashboard's responsive column count and natural row heights.
         /// </summary>
-        private void RecalculateGridSpan()
+        private void ArrangeModuleCards()
         {
-            var availableWidth = Width - 60;
-            if (availableWidth > 0)
+            var columns = Math.Max(1, (int)((Width - 60) / MinCardWidth));
+            var rows = (ModuleCards.Children.Count + columns - 1) / columns;
+
+            // Reuse the definitions as long as the grid has the same number of columns and rows.
+            if (ModuleCards.ColumnDefinitions.Count != columns)
             {
-                GridSpan = Math.Max(1, (int)(availableWidth / MinCardWidth));
+                ModuleCards.ColumnDefinitions = new ColumnDefinitionCollection(
+                    Enumerable.Range(0, columns).Select(_ => new ColumnDefinition(GridLength.Star)).ToArray());
+            }
+
+            if (ModuleCards.RowDefinitions.Count != rows)
+            {
+                ModuleCards.RowDefinitions = new RowDefinitionCollection(
+                    Enumerable.Range(0, rows).Select(_ => new RowDefinition(GridLength.Auto)).ToArray());
+            }
+
+            // Keep the final row aligned with the full rows when there are fewer cards than columns.
+            for (var index = 0; index < ModuleCards.Children.Count; index++)
+            {
+                var card = ModuleCards.Children[index];
+                ModuleCards.SetRow(card, index / columns);
+                ModuleCards.SetColumn(card, index % columns);
             }
         }
-
-
-        // Native list behavior
-
-        /// <summary>
-        /// Disables platform item transitions for the module dashboard; only the Windows build has native work to do.
-        /// </summary>
-        private void DisableDashboardItemTransitions()
-        {
-#if WINDOWS
-            if (DashboardView.Handler?.PlatformView is not Microsoft.UI.Xaml.DependencyObject platformView)
-            {
-                return;
-            }
-
-            DisableWinUiItemTransitions(platformView);
-#endif
-        }
-
-#if WINDOWS
-        /// <summary>
-        /// Clears WinUI item transitions from the native collection surface and its visual children.
-        /// </summary>
-        private static void DisableWinUiItemTransitions(Microsoft.UI.Xaml.DependencyObject element)
-        {
-            if (element is Microsoft.UI.Xaml.Controls.ListViewBase listView)
-            {
-                listView.ItemContainerTransitions = new Microsoft.UI.Xaml.Media.Animation.TransitionCollection();
-            }
-
-            var childrenCount = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(element);
-            for (var index = 0; index < childrenCount; index++)
-            {
-                if (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(element, index) is Microsoft.UI.Xaml.DependencyObject child)
-                {
-                    DisableWinUiItemTransitions(child);
-                }
-            }
-        }
-#endif
     }
 
     /// <summary>

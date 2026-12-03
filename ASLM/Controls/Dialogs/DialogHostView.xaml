@@ -31,7 +31,7 @@
                         <FlexLayout x:Name="Buttons" Direction="Row" Wrap="Wrap" JustifyContent="End" AlignItems="Start" />
                     </VerticalStackLayout>
                 </ScrollView>
-                <controls:AppScrollBar x:Name="ScrollBar" Grid.Column="1" Target="{x:Reference Scroller}" />
+                <controls:AppScrollBar x:Name="ScrollBar" Grid.Column="1" Margin="4,0" Target="{x:Reference Scroller}" />
             </Grid>
         </Border>
     </Grid>

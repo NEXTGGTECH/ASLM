@@ -4,6 +4,7 @@
 
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:ASLM.Controls"
              xmlns:settings="clr-namespace:ASLM.Controls.Settings"
              xmlns:downloads="clr-namespace:ASLM.Controls.Downloads"
              x:Class="ASLM.Pages.DownloadsView"
@@ -33,84 +34,89 @@
                                Text="Downloads"
                                Style="{StaticResource SettingsDialogTitleLabelStyle}" />
 
-                        <ScrollView Grid.Row="1"
-                                    Margin="0,4,0,0"
-                                    VerticalScrollBarVisibility="Never">
-                            <VerticalStackLayout Spacing="1">
-                                <Label Text="ASLM"
-                                       Style="{StaticResource SettingsSelectorHeaderLabelStyle}" />
-
-                                <Border Style="{StaticResource SettingsSelectorButtonBorderStyle}">
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnModulesTapped" />
-                                    </Border.GestureRecognizers>
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border"
-                                                     Binding="{Binding IsInternalModulesSelected}"
-                                                     Value="True">
-                                            <Setter Property="BackgroundColor"
-                                                    Value="{DynamicResource BackgroundTertiary}" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <Label x:Name="InternalModulesLabel"
-                                           Text="Modules"
-                                           settings:SettingsControlChrome.TextColorResource="LabelSecondary"
-                                           Style="{StaticResource SettingsSelectorButtonLabelStyle}">
-                                        <Label.Triggers>
-                                            <DataTrigger TargetType="Label"
-                                                         Binding="{Binding IsInternalModulesSelected}"
-                                                         Value="True">
-                                                <Setter Property="settings:SettingsControlChrome.TextColorResource"
-                                                        Value="LabelPrimary" />
-                                            </DataTrigger>
-                                        </Label.Triggers>
-                                    </Label>
-                                </Border>
-
-                                <BoxView HeightRequest="12"
-                                         Color="Transparent" />
-
-                                <VerticalStackLayout Spacing="1"
-                                                     IsVisible="{Binding HasModuleCategories}">
-                                    <Label x:Name="ModulesSectionLabel"
-                                           Text="MODULES"
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                            <ScrollView x:Name="CategoryScroll"
+                                        VerticalScrollBarVisibility="Never">
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="ASLM"
                                            Style="{StaticResource SettingsSelectorHeaderLabelStyle}" />
 
+                                    <Border Style="{StaticResource SettingsSelectorButtonBorderStyle}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnModulesTapped" />
+                                        </Border.GestureRecognizers>
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border"
+                                                         Binding="{Binding IsInternalModulesSelected}"
+                                                         Value="True">
+                                                <Setter Property="BackgroundColor"
+                                                        Value="{DynamicResource BackgroundTertiary}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Label x:Name="InternalModulesLabel"
+                                               Text="Modules"
+                                               settings:SettingsControlChrome.TextColorResource="LabelSecondary"
+                                               Style="{StaticResource SettingsSelectorButtonLabelStyle}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label"
+                                                             Binding="{Binding IsInternalModulesSelected}"
+                                                             Value="True">
+                                                    <Setter Property="settings:SettingsControlChrome.TextColorResource"
+                                                            Value="LabelPrimary" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Border>
+
+                                    <BoxView HeightRequest="12"
+                                             Color="Transparent" />
+
                                     <VerticalStackLayout Spacing="1"
-                                                         BindableLayout.ItemsSource="{Binding Categories}">
-                                        <BindableLayout.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Style="{StaticResource SettingsSelectorButtonBorderStyle}">
-                                                    <Border.GestureRecognizers>
-                                                        <TapGestureRecognizer Command="{Binding SelectCommand}" />
-                                                    </Border.GestureRecognizers>
-                                                    <Border.Triggers>
-                                                        <DataTrigger TargetType="Border"
-                                                                     Binding="{Binding IsSelected}"
-                                                                     Value="True">
-                                                            <Setter Property="BackgroundColor"
-                                                                    Value="{DynamicResource BackgroundTertiary}" />
-                                                        </DataTrigger>
-                                                    </Border.Triggers>
-                                                    <Label Text="{Binding Title}"
-                                                           settings:SettingsControlChrome.TextColorResource="LabelSecondary"
-                                                           Style="{StaticResource SettingsSelectorButtonLabelStyle}">
-                                                        <Label.Triggers>
-                                                            <DataTrigger TargetType="Label"
+                                                         IsVisible="{Binding HasModuleCategories}">
+                                        <Label x:Name="ModulesSectionLabel"
+                                               Text="MODULES"
+                                               Style="{StaticResource SettingsSelectorHeaderLabelStyle}" />
+
+                                        <VerticalStackLayout Spacing="1"
+                                                             BindableLayout.ItemsSource="{Binding Categories}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource SettingsSelectorButtonBorderStyle}">
+                                                        <Border.GestureRecognizers>
+                                                            <TapGestureRecognizer Command="{Binding SelectCommand}" />
+                                                        </Border.GestureRecognizers>
+                                                        <Border.Triggers>
+                                                            <DataTrigger TargetType="Border"
                                                                          Binding="{Binding IsSelected}"
                                                                          Value="True">
-                                                                <Setter Property="settings:SettingsControlChrome.TextColorResource"
-                                                                        Value="LabelPrimary" />
+                                                                <Setter Property="BackgroundColor"
+                                                                        Value="{DynamicResource BackgroundTertiary}" />
                                                             </DataTrigger>
-                                                        </Label.Triggers>
-                                                    </Label>
-                                                </Border>
-                                            </DataTemplate>
-                                        </BindableLayout.ItemTemplate>
+                                                        </Border.Triggers>
+                                                        <Label Text="{Binding Title}"
+                                                               settings:SettingsControlChrome.TextColorResource="LabelSecondary"
+                                                               Style="{StaticResource SettingsSelectorButtonLabelStyle}">
+                                                            <Label.Triggers>
+                                                                <DataTrigger TargetType="Label"
+                                                                             Binding="{Binding IsSelected}"
+                                                                             Value="True">
+                                                                    <Setter Property="settings:SettingsControlChrome.TextColorResource"
+                                                                            Value="LabelPrimary" />
+                                                                </DataTrigger>
+                                                            </Label.Triggers>
+                                                        </Label>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
                                     </VerticalStackLayout>
                                 </VerticalStackLayout>
-                            </VerticalStackLayout>
-                        </ScrollView>
+                            </ScrollView>
+                            <controls:AppScrollBar Grid.Column="1"
+                                                   Margin="4,0,0,0"
+                                                   Target="{x:Reference CategoryScroll}"
+                                                   ThumbStyle="{StaticResource AppScrollBarPanelThumbStyle}" />
+                        </Grid>
                     </Grid>
                 </Border>
 
