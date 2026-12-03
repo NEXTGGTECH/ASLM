@@ -21,7 +21,7 @@
     <!-- Keep platform versions explicit; the existing release stamping script updates both heads. -->
     <ApplicationTitle>ASLM</ApplicationTitle>
     <ApplicationId>com.nextggtech.aslm</ApplicationId>
-    <ApplicationDisplayVersion>0.11.6</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.11.7</ApplicationDisplayVersion>
     <ApplicationVersion>5</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion).$(ApplicationVersion)</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
