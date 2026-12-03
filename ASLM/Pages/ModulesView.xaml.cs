@@ -209,14 +209,14 @@ namespace ASLM.Pages
             if (_consoleStore != null) _consoleStore.StateChanged -= OnMaintenanceChanged;
             _consoleStore = runner.ConsoleStore;
             if (IsLoaded) _consoleStore.StateChanged += OnMaintenanceChanged;
-            PopulateModules(modules, installer, runner);
+            SyncModuleCards(modules, installer, runner);
         }
 
 
         // Refresh
 
         /// <summary>
-        /// Rebuilds the dashboard from the latest module list.
+        /// Applies the latest module list without rebuilding cards whose source paths still match.
         /// </summary>
         /// <param name="modules">Discovered module configs to show as cards.</param>
         /// <param name="installer">Installer the cards use for installation state and config persistence.</param>
@@ -226,7 +226,7 @@ namespace ASLM.Pages
             ModuleInstaller installer,
             ModuleRunner runner)
         {
-            PopulateModules(modules, installer, runner);
+            SyncModuleCards(modules, installer, runner);
         }
 
         /// <summary>
@@ -250,41 +250,82 @@ namespace ASLM.Pages
         // Module population
 
         /// <summary>
-        /// Recreates the module card view models from the current config list. Each card receives this view's
-        /// handlers as callbacks, and cards of modules that are being uninstalled keep their removing state.
+        /// Updates existing cards by manifest path and changes the grid only when membership or order changes.
         /// </summary>
-        private void PopulateModules(
+        private void SyncModuleCards(
             List<ModuleConfig> modules,
             ModuleInstaller installer,
             ModuleRunner runner)
         {
-            // Rebuilding the cards also invalidates the anchor of any open action menu.
-            CloseAllMenus();
-            Modules.Clear();
+            // Use one card per manifest, even when discovery sees both an installed and a pending version.
+            var comparer = StringComparer.OrdinalIgnoreCase;
+            var incoming = modules.DistinctBy(module => module.SourcePath, comparer).ToArray();
+            var incomingPaths = incoming.Select(module => module.SourcePath).ToHashSet(comparer);
+            var layoutChanged = false;
 
-            foreach (var module in modules)
+            // Remove obsolete cards first so the remaining ones keep their order and native views.
+            for (var index = Modules.Count - 1; index >= 0; index--)
             {
-                var viewModel = new ModuleViewModel(
-                    module,
-                    installer,
-                    runner,
-                    _launchCoordinator,
-                    _updateManager,
-                    _moduleTrustService,
-                    OnModuleStateChanged,
-                    OnMenuToggleRequested,
-                    OpenConfigureUpdates,
-                    UpdateModule,
-                    CheckModuleUpdates,
-                    OnRemoveRequested,
-                    OnReinstallRequested,
-                    OpenModuleInfo,
-                    OpenModuleLogs);
-                viewModel.SetRemoving(_removingSourcePaths.Contains(module.SourcePath));
-                Modules.Add(viewModel);
+                if (incomingPaths.Contains(Modules[index].SourcePath)) continue;
+                layoutChanged = true;
+                Modules.RemoveAt(index);
             }
 
-            ArrangeModuleCards();
+            // Refresh cards in place. Insert or move only where the desired order actually differs.
+            var cardsByPath = Modules.ToDictionary(card => card.SourcePath, comparer);
+            for (var index = 0; index < incoming.Length; index++)
+            {
+                var module = incoming[index];
+                if (cardsByPath.TryGetValue(module.SourcePath, out var card))
+                {
+                    if (card.ApplyConfig(module, _moduleTrustService) && ReferenceEquals(card, _menuModule))
+                        CloseAllMenus();
+
+                    if (!ReferenceEquals(Modules[index], card))
+                    {
+                        Modules.Move(Modules.IndexOf(card), index);
+                        layoutChanged = true;
+                    }
+
+                    continue;
+                }
+
+                card = CreateModuleCard(module, installer, runner);
+                Modules.Insert(index, card);
+                layoutChanged = true;
+            }
+
+            // Structural changes can move the anchor of the shared action menu.
+            if (layoutChanged)
+            {
+                CloseAllMenus();
+                ArrangeModuleCards();
+            }
+        }
+
+        /// <summary>
+        /// Creates the commands for a new card and restores any removal reservation for that manifest.
+        /// </summary>
+        private ModuleViewModel CreateModuleCard(ModuleConfig module, ModuleInstaller installer, ModuleRunner runner)
+        {
+            var card = new ModuleViewModel(
+                module,
+                installer,
+                runner,
+                _launchCoordinator,
+                _updateManager,
+                _moduleTrustService,
+                OnModuleStateChanged,
+                OnMenuToggleRequested,
+                OpenConfigureUpdates,
+                UpdateModule,
+                CheckModuleUpdates,
+                OnRemoveRequested,
+                OnReinstallRequested,
+                OpenModuleInfo,
+                OpenModuleLogs);
+            card.SetRemoving(_removingSourcePaths.Contains(module.SourcePath));
+            return card;
         }
 
 
@@ -770,7 +811,7 @@ namespace ASLM.Pages
         /// <summary>
         /// Module config this card wraps; its settings, commands and status are updated in place.
         /// </summary>
-        private readonly ModuleConfig _config;
+        private ModuleConfig _config;
 
         /// <summary>
         /// Installer used to query installation and removal state and to load and save the module config.
@@ -914,9 +955,14 @@ namespace ASLM.Pages
         // Trust level
 
         /// <summary>
-        /// Trust level of the module, resolved once when the card is created.
+        /// Trust level of the manifest currently bound to this card.
         /// </summary>
-        private readonly ModuleTrustLevel _trustLevel;
+        private ModuleTrustLevel _trustLevel;
+
+        /// <summary>
+        /// Last applied snapshot of inputs that can change the card or its command availability.
+        /// </summary>
+        private CardState _cardState;
 
 
         // Initialization
@@ -973,9 +1019,6 @@ namespace ASLM.Pages
             _onReinstallRequested = onReinstallRequested;
             _onLogsRequested = onLogsRequested;
 
-            // Normalize once so every card starts from the persisted update preferences.
-            _config.Normalize();
-
             // Create the commands. Lifecycle, update-check, remove and reinstall commands are gated by availability
             // rules that RefreshCommandStates re-evaluates; the other commands are always enabled and check their
             // conditions when they run.
@@ -999,6 +1042,7 @@ namespace ASLM.Pages
             RestartCommand = _restartCommand;
             CheckUpdateCommand = _checkUpdateCommand;
             CloseMenuCommand = _closeMenuCommand;
+            _cardState = ReadCardState();
             RefreshLocalizedLabels();
         }
 
@@ -1347,8 +1391,7 @@ namespace ASLM.Pages
         // Maintenance state
 
         /// <summary>
-        /// Gets whether an update is available for the module. Uses the persisted candidate, so rebuilding a card
-        /// does not lose its update badge.
+        /// Gets whether the persisted candidate still represents an update for the current module version.
         /// </summary>
         public bool HasUpdate => _updateManager.TryRestorePendingUpdateCandidate(_config, out _);
 
@@ -1750,8 +1793,9 @@ namespace ASLM.Pages
                 // Register the module as in use, stop it, save the disabled flag, then refresh the card and the dashboard.
                 using var operation = await ModuleInstaller.BeginContentOperationAsync(CancellationToken.None, _config);
                 await Task.Run(() => _runner.StopModuleAsync(_config.SourcePath));
-                _config.Status.Enabled = false;
-                await Task.Run(() => _installer.SaveConfigAsync(_config));
+                var config = _config;
+                config.Status.Enabled = false;
+                await Task.Run(() => _installer.SaveConfigAsync(config));
                 NotifyStateChanged();
                 _onStateChanged?.Invoke();
             }
@@ -1824,6 +1868,53 @@ namespace ASLM.Pages
 
 
         // Config refresh
+
+        /// <summary>
+        /// Replaces the manifest used by commands and notifies bindings only when the card's presentation changes.
+        /// </summary>
+        internal bool ApplyConfig(ModuleConfig config, ModuleTrustService trust)
+        {
+            _config = config;
+            _trustLevel = trust.Resolve(config);
+            var state = ReadCardState();
+            if (_cardState == state) return false;
+
+            _cardState = state;
+            OnPropertyChanged(string.Empty);
+            RefreshCommandStates();
+            return true;
+        }
+
+        /// <summary>
+        /// Captures the metadata and installer state that affect this card independently of the manifest instance.
+        /// </summary>
+        private CardState ReadCardState() => new(
+            _config.Id, Name, Description, _config.Version, IconFullPath,
+            _config.Status.InstalledVersion, _config.Update.InstalledCommitSha, _config.Update.InstalledReleaseTag,
+            IsBeta, IsExperimental, TrustLevel, IsRunning, _config.Update.PendingUpdate != null && HasUpdate,
+            _installer.GetInstallationState(_config.Id), _installer.GetRemovalState(_config.Id),
+            !string.IsNullOrEmpty(_installer.GetPendingConsumers(_config.Id)));
+
+        /// <summary>
+        /// Holds the display and action inputs so in-place mutations cannot hide a change from the next refresh.
+        /// </summary>
+        private readonly record struct CardState(
+            string Id,
+            string Name,
+            string Description,
+            string Version,
+            string? IconPath,
+            string? InstalledVersion,
+            string? InstalledCommitSha,
+            string? InstalledReleaseTag,
+            bool IsBeta,
+            bool IsExperimental,
+            ModuleTrustLevel Trust,
+            bool Enabled,
+            bool HasUpdate,
+            ModuleInstaller.InstallationState? Installation,
+            DownloadOperationState? Removal,
+            bool HasPendingConsumers);
 
         /// <summary>
         /// Reloads module settings and commands from disk before launch or restart.

@@ -54,6 +54,47 @@ namespace ASLM.Tests.Services.Modules
             checks.Should().Be(1);
         }
 
+        /// <summary>
+        /// Verifies that a new manifest instance refreshes only changed card state and preserves its commands.
+        /// </summary>
+        [Fact]
+        public async Task Card_refresh_adopts_only_changed_display_state()
+        {
+            using var layout = new AslmFileSystemLayout();
+            ResetDirectory(layout.ModulesDir);
+            var module = await WriteCatalogModuleAsync(layout, "card-refresh");
+            var engines = new EngineInstaller();
+            using var runner = CreateRunner(engines);
+            var installer = new ModuleInstaller(runner, null!, new ModuleEngineReconciler(engines));
+            using var http = new HttpClient(new ReinstallCatalogHandler(missing: false));
+            var manager = CreateReinstallManager(layout, installer, engines, runner, http, new DownloadQueue());
+            var trust = new ModuleTrustService(NullLogger<ModuleTrustService>.Instance);
+            var card = new ASLM.Pages.ModuleViewModel(module, installer, runner, null!, manager, trust,
+                () => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { });
+            var restart = card.RestartCommand;
+            card.IsRestarting = true;
+            var updates = 0;
+            card.PropertyChanged += (_, _) => updates++;
+
+            // A rediscovery still supplies the current manifest to commands without touching the bindings.
+            var fresh = (await installer.LoadModuleConfig(module.SourcePath))!;
+            card.ApplyConfig(fresh, trust).Should().BeFalse();
+            card.Config.Should().BeSameAs(fresh);
+            updates.Should().Be(0);
+
+            // A changed manifest updates the existing card and keeps the in-flight restart state.
+            fresh.Version = "2.0.0";
+            fresh.Update.InstalledReleaseTag = "v2.0.0";
+            fresh.Update.PendingUpdate = ModulePendingUpdate.FromCandidate(fresh,
+                new() { Mode = "release", ReleaseTag = "v3.0.0", RemoteVersion = "v3.0.0" });
+            card.ApplyConfig(fresh, trust).Should().BeTrue();
+            card.VersionString.Should().Be("v2.0.0");
+            card.ShowCardUpdateAction.Should().BeTrue();
+            card.IsRestarting.Should().BeTrue();
+            card.RestartCommand.Should().BeSameAs(restart);
+            updates.Should().Be(1);
+        }
+
 
         // Manual update checks and updates
 
@@ -937,6 +978,48 @@ namespace ASLM.Tests.Services.Modules
 
 
         // Engine installation during launch
+
+        /// <summary>
+        /// Verifies that starting a configured module only writes and announces actual enablement or registry changes.
+        /// </summary>
+        [Theory]
+        [InlineData(true, true, false)]
+        [InlineData(false, true, true)]
+        [InlineData(true, false, true)]
+        public async Task Launch_saves_the_manifest_only_when_enablement_or_registration_changes(
+            bool enabled, bool registered, bool shouldSave)
+        {
+            using var layout = new AslmFileSystemLayout();
+            ResetDirectory(layout.ModulesDir);
+            var module = await WriteCatalogModuleAsync(layout, "start-saved");
+            var engines = new EngineInstaller();
+            var reconciler = new ModuleEngineReconciler(engines);
+            using var runner = CreateRunner(engines);
+            var installer = new ModuleInstaller(runner, null!, reconciler);
+            var coordinator = new ModuleLaunchCoordinator(installer, runner,
+                new ModuleStartThrottle(), NullLogger<ModuleLaunchCoordinator>.Instance);
+
+            // Seed completed setup and an executable command, then mark the file to detect any unnecessary write.
+            module.Status.Installed = module.Status.FirstRunCompleted = true;
+            module.Status.Enabled = enabled;
+            module.Commands.Run.Add(new ModuleCommand { Name = "Test process", Exec = "cmd.exe /d /c ping -n 30 127.0.0.1" });
+            await installer.SaveConfigAsync(module, raiseModulesChanged: false);
+            if (!registered) installer.Registry.Remove(module.Id);
+            File.SetLastWriteTimeUtc(module.SourcePath, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var lastWritten = File.GetLastWriteTimeUtc(module.SourcePath);
+            var notifications = 0;
+            installer.ModulesChanged += (_, _) => notifications++;
+
+            var result = await coordinator.LaunchOrEnsureRunningBySourcePathAsync(
+                module.SourcePath, new RecordingProgress(), CancellationToken.None);
+
+            result.Status.Should().Be(ModuleLaunchStatus.Started);
+            var saved = (await installer.LoadModuleConfig(module.SourcePath))!;
+            saved.Status.Enabled.Should().BeTrue();
+            installer.Registry.ReadIds().Should().Contain(module.Id);
+            (File.GetLastWriteTimeUtc(module.SourcePath) != lastWritten).Should().Be(shouldSave);
+            notifications.Should().Be(shouldSave ? 1 : 0);
+        }
 
         /// <summary>
         /// Verifies that launch installs a missing required engine before completing module setup.

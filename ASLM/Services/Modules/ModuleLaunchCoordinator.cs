@@ -315,9 +315,16 @@ namespace ASLM.Services.Modules
                 return dependencyFailure;
             }
 
-            // Persist the enabled state before the run commands start.
-            fresh.Status.Enabled = true;
-            await _installer.SaveConfigAsync(fresh);
+            // Publish first-run and enablement changes, and register installed manifests missing from the index.
+            // Routine starts leave the manifest alone so they do not trigger catalog and UI refreshes.
+            if (completedFirstRunDuringLaunch || !fresh.Status.Enabled ||
+                (fresh.Status.Installed &&
+                    ModuleManifestDiscovery.IsInstalledModuleManifest(Path.Combine(AppRoot.Directory, "Modules"), fresh.SourcePath) &&
+                    !_installer.Registry.ReadIds().Contains(fresh.Id)))
+            {
+                fresh.Status.Enabled = true;
+                await _installer.SaveConfigAsync(fresh);
+            }
 
             // Keep the launch in Starting state through settings synchronization
             // and until every root run process has actually been created.
