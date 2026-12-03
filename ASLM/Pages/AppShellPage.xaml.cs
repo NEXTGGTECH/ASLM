@@ -6,6 +6,11 @@ using System.Security.Cryptography;
 using ASLM.Localization;
 using ASLM.Models;
 
+#if WINDOWS
+using WinButton = Microsoft.UI.Xaml.Controls.Button;
+using WinImage = Microsoft.UI.Xaml.Controls.Image;
+#endif
+
 namespace ASLM.Pages
 {
     /// <summary>
@@ -227,10 +232,17 @@ namespace ASLM.Pages
         /// </summary>
         private Button[] _navButtons = [];
 
+#if WINDOWS
+        /// <summary>
+        /// Tracks WinUI icon visibility callbacks so each one can be released with its native button.
+        /// </summary>
+        private readonly Dictionary<Button, (WinImage Image, long Token)> _sidebarIconObservers = [];
+#else
         /// <summary>
         /// Cancels the pending delayed sidebar button layout pass when a new one is scheduled.
         /// </summary>
         private CancellationTokenSource? _sidebarButtonLayoutCts;
+#endif
 
         /// <summary>
         /// Ensures only one module list refresh runs at a time.
@@ -313,10 +325,10 @@ namespace ASLM.Pages
             _navButtons = [HomeButton, ConsolesButton, ModulesButton, AslmApiButton, NotificationsButton, DownloadsButton, SettingsButton];
 
             // Initialize the built-in buttons before the first selection and keep their native content aligned.
-            CollapseButton.HandlerChanged += OnSidebarButtonHandlerChanged;
+            HookSidebarButton(CollapseButton);
             foreach (var button in _navButtons)
             {
-                button.HandlerChanged += OnSidebarButtonHandlerChanged;
+                HookSidebarButton(button);
                 ApplyShellNavInactiveStyle(button);
             }
 
@@ -361,6 +373,9 @@ namespace ASLM.Pages
         {
             // Events are unhooked when the page unloads, so every load subscribes again.
             HookShellEvents();
+#if WINDOWS
+            ApplySidebarButtonLayout();
+#endif
 
             if (_hasLoaded)
             {
@@ -403,6 +418,9 @@ namespace ASLM.Pages
             UnhookShellEvents();
             ClearModuleBrowserNavigationTarget();
 #if WINDOWS
+            foreach (var observer in _sidebarIconObservers.Values)
+                observer.Image.UnregisterPropertyChangedCallback(WinImage.VisibilityProperty, observer.Token);
+            _sidebarIconObservers.Clear();
             CancelModuleBrowserRetry();
             ReleaseModuleWebViewDropTarget();
 #endif
@@ -1536,7 +1554,7 @@ namespace ASLM.Pages
                 }
 
                 button.Clicked -= OnModulePageClicked;
-                button.HandlerChanged -= OnSidebarButtonHandlerChanged;
+                UnhookSidebarButton(button);
                 children.RemoveAt(index);
                 layoutChanged = true;
             }
@@ -1590,21 +1608,24 @@ namespace ASLM.Pages
                 ApplyShellNavInactiveStyle(button);
 
             button.Clicked += OnModulePageClicked;
-            button.HandlerChanged += OnSidebarButtonHandlerChanged;
+            HookSidebarButton(button);
             return button;
         }
 
         /// <summary>
-        /// Schedules deferred sidebar layout passes until image-backed buttons finish their first native measure.
+        /// Schedules native alignment passes on platforms without a WinUI icon visibility callback.
         /// </summary>
         private void ScheduleSidebarButtonLayoutRefresh()
         {
+#if !WINDOWS
             _sidebarButtonLayoutCts?.Cancel();
             _sidebarButtonLayoutCts?.Dispose();
             _sidebarButtonLayoutCts = new CancellationTokenSource();
             _ = RefreshSidebarButtonLayoutAsync(_sidebarButtonLayoutCts.Token);
+#endif
         }
 
+#if !WINDOWS
         /// <summary>
         /// Re-applies sidebar button layout after image-backed buttons finish their first native measure.
         /// </summary>
@@ -1625,6 +1646,7 @@ namespace ASLM.Pages
                 // A newer pass superseded this one, so there is nothing left to do here.
             }
         }
+#endif
 
         /// <summary>
         /// Applies text/icon spacing and native alignment to every sidebar button, including the collapse toggle.
@@ -1674,7 +1696,30 @@ namespace ASLM.Pages
         }
 
         /// <summary>
-        /// Re-applies sidebar layout once the native button handler is attached.
+        /// Registers the sidebar button's alignment and native observer lifetime events.
+        /// </summary>
+        private void HookSidebarButton(Button button)
+        {
+            button.HandlerChanged += OnSidebarButtonHandlerChanged;
+#if WINDOWS
+            button.HandlerChanging += OnSidebarButtonHandlerChanging;
+#endif
+        }
+
+        /// <summary>
+        /// Stops observing a sidebar button before it leaves the module list.
+        /// </summary>
+        private void UnhookSidebarButton(Button button)
+        {
+            button.HandlerChanged -= OnSidebarButtonHandlerChanged;
+#if WINDOWS
+            button.HandlerChanging -= OnSidebarButtonHandlerChanging;
+            RemoveSidebarIconObserver(button);
+#endif
+        }
+
+        /// <summary>
+        /// Re-applies sidebar alignment once the native button handler is attached.
         /// </summary>
         private void OnSidebarButtonHandlerChanged(object? sender, EventArgs e)
         {
@@ -1684,7 +1729,9 @@ namespace ASLM.Pages
             }
 
             UpdateButtonAlignment(button);
+#if !WINDOWS
             Dispatcher.Dispatch(ApplySidebarButtonLayout);
+#endif
         }
 
 
@@ -2343,10 +2390,16 @@ namespace ASLM.Pages
         {
             ApplyPlatformButtonAlignment(button);
 #if WINDOWS
-            if (button.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Button nativeButton)
+            if (button.Handler?.PlatformView is WinButton nativeButton)
             {
                 nativeButton.HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Left;
-                ConstrainSidebarIconSize(nativeButton);
+                if (Microsoft.Maui.Platform.ButtonExtensions.GetContent<WinImage>(nativeButton) is not { } image) return;
+
+                image.Width = SidebarIconLogicalSize;
+                image.Height = SidebarIconLogicalSize;
+                image.Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform;
+                ObserveSidebarIcon(button, nativeButton, image);
+                RefreshSidebarButtonSpacing(button, nativeButton);
             }
 #endif
         }
@@ -2359,25 +2412,45 @@ namespace ASLM.Pages
 
 #if WINDOWS
         /// <summary>
-        /// Pins the WinUI image inside a sidebar button to the logical icon size (avoids stretch on first wide layout).
+        /// Observes the moment MAUI shows the native image after resolving the image source.
         /// </summary>
-        /// <param name="root">Native visual root to search; the first image found is constrained.</param>
-        private static void ConstrainSidebarIconSize(Microsoft.UI.Xaml.DependencyObject root)
+        private void ObserveSidebarIcon(Button button, WinButton nativeButton, WinImage image)
         {
-            var childCount = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
-            for (var i = 0; i < childCount; i++)
-            {
-                var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
-                if (child is Microsoft.UI.Xaml.Controls.Image image)
-                {
-                    image.Width = SidebarIconLogicalSize;
-                    image.Height = SidebarIconLogicalSize;
-                    image.Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform;
-                    return;
-                }
+            if (_sidebarIconObservers.TryGetValue(button, out var existing) && ReferenceEquals(existing.Image, image))
+                return;
 
-                ConstrainSidebarIconSize(child);
-            }
+            RemoveSidebarIconObserver(button);
+            var token = image.RegisterPropertyChangedCallback(WinImage.VisibilityProperty,
+                (_, _) => RefreshSidebarButtonSpacing(button, nativeButton));
+            _sidebarIconObservers.Add(button, (image, token));
+        }
+
+        /// <summary>
+        /// Reapplies the requested spacing after WinUI has both content items, then measures the updated row.
+        /// </summary>
+        private static void RefreshSidebarButtonSpacing(Button button, WinButton nativeButton)
+        {
+            if (button.Handler is not { } handler || !ReferenceEquals(handler.PlatformView, nativeButton)) return;
+
+            handler.UpdateValue(nameof(Button.ContentLayout));
+            (nativeButton.Content as Microsoft.UI.Xaml.UIElement)?.InvalidateMeasure();
+        }
+
+        /// <summary>
+        /// Detaches the icon observer before MAUI releases or replaces the old platform view.
+        /// </summary>
+        private void OnSidebarButtonHandlerChanging(object? sender, HandlerChangingEventArgs e)
+        {
+            if (sender is Button button) RemoveSidebarIconObserver(button);
+        }
+
+        /// <summary>
+        /// Releases the native callback so removed images cannot update a detached button.
+        /// </summary>
+        private void RemoveSidebarIconObserver(Button button)
+        {
+            if (_sidebarIconObservers.Remove(button, out var observer))
+                observer.Image.UnregisterPropertyChangedCallback(WinImage.VisibilityProperty, observer.Token);
         }
 #endif
 
