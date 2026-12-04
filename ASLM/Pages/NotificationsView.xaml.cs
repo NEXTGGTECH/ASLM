@@ -31,7 +31,7 @@ namespace ASLM.Pages
         /// <summary>
         /// Horizontal gap between the right edge of the sidebar button and the popover.
         /// </summary>
-        private const double PopupGap = 21;
+        private const double PopupGap = 22;
 
         /// <summary>
         /// Minimum distance kept between the popover and the edges of the host.
@@ -47,16 +47,6 @@ namespace ASLM.Pages
         /// Localization service used to re-apply texts when the language changes.
         /// </summary>
         private readonly AppLocalizationService _localization;
-
-        /// <summary>
-        /// Bounds of the sidebar button the popover was last opened at, reused when the host is resized.
-        /// </summary>
-        private Rect _lastAnchorBounds;
-
-        /// <summary>
-        /// Whether the popover was positioned by <see cref="OpenAtAsync"/> and must follow host size changes.
-        /// </summary>
-        private bool _popupPositioningActive;
 
         /// <summary>
         /// Backing field of <see cref="DismissIconSource"/>.
@@ -198,24 +188,6 @@ namespace ASLM.Pages
         }
 
 
-        // Public API
-
-        /// <summary>
-        /// Positions the popover next to the notifications sidebar button and starts following host resizes.
-        /// </summary>
-        /// <param name="anchorBounds">Bounds of the sidebar button the popover is attached to.</param>
-        /// <param name="hostWidth">Width of the overlay host, or 0 when unknown.</param>
-        /// <param name="hostHeight">Height of the overlay host, or 0 when unknown.</param>
-        public Task OpenAtAsync(Rect anchorBounds, double hostWidth, double hostHeight)
-        {
-            _lastAnchorBounds = anchorBounds;
-            _popupPositioningActive = true;
-            PositionPopup(anchorBounds, hostWidth, hostHeight);
-            RefreshJournalState();
-            return Task.CompletedTask;
-        }
-
-
         // Lifecycle
 
         /// <summary>
@@ -232,12 +204,10 @@ namespace ASLM.Pages
                 app.RequestedThemeChanged += OnApplicationRequestedThemeChanged;
             }
 
-            // Tint the action icons for the current palette, then follow notification and host size changes.
+            // Tint the action icons for the current palette and follow journal changes while the view is loaded.
             RefreshActionIcons();
             _notifications.NotificationsChanged -= OnNotificationsChanged;
             _notifications.NotificationsChanged += OnNotificationsChanged;
-            SizeChanged -= OnHostSizeChanged;
-            SizeChanged += OnHostSizeChanged;
             RefreshJournalState();
         }
 
@@ -267,8 +237,6 @@ namespace ASLM.Pages
             }
 
             _notifications.NotificationsChanged -= OnNotificationsChanged;
-            SizeChanged -= OnHostSizeChanged;
-            _popupPositioningActive = false;
         }
 
         /// <summary>
@@ -301,21 +269,6 @@ namespace ASLM.Pages
         // Positioning
 
         /// <summary>
-        /// Re-clamps the popover when the overlay host is resized so it stays on screen.
-        /// </summary>
-        private void OnHostSizeChanged(object? sender, EventArgs e)
-        {
-            if (!_popupPositioningActive)
-            {
-                return;
-            }
-
-            var hostW = Width > 0 ? Width : 0;
-            var hostH = Height > 0 ? Height : 0;
-            PositionPopup(_lastAnchorBounds, hostW, hostH);
-        }
-
-        /// <summary>
         /// Applies popover margins while keeping it inside the host bounds.
         /// </summary>
         /// <param name="anchorBounds">
@@ -323,7 +276,7 @@ namespace ASLM.Pages
         /// </param>
         /// <param name="hostWidth">Width of the host; 0 skips the horizontal clamp.</param>
         /// <param name="hostHeight">Height of the host; 0 skips the vertical clamp.</param>
-        private void PositionPopup(Rect anchorBounds, double hostWidth, double hostHeight)
+        internal void PositionPopup(Rect anchorBounds, double hostWidth, double hostHeight)
         {
             // Preferred spot: right of the anchor, vertically centered on it.
             var x = anchorBounds.Right + PopupGap;
@@ -343,7 +296,11 @@ namespace ASLM.Pages
             x = Math.Max(ScreenPadding, x);
             y = Math.Max(ScreenPadding, y);
 
-            NotificationsPopup.Margin = new Thickness(x, y, 0, 0);
+            var margin = new Thickness(x, y, 0, 0);
+            if (NotificationsPopup.Margin != margin)
+            {
+                NotificationsPopup.Margin = margin;
+            }
         }
 
 
@@ -472,7 +429,7 @@ namespace ASLM.Pages
         /// <summary>
         /// Updates the Clear all button, footer, and empty state when their values change.
         /// </summary>
-        private void RefreshJournalState()
+        internal void RefreshJournalState()
         {
             var hasDismissible = _notifications.Notifications.Any(notification => notification.CanDismiss);
             if (_hasDismissibleNotifications != hasDismissible)

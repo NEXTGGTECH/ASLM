@@ -375,12 +375,6 @@
 
                                 <VerticalStackLayout Spacing="8"
                                                      IsVisible="{Binding HasInfoBlocks}">
-                                    <Label Text="{Binding SelectedInfoBlockTitle}"
-                                           FontSize="16"
-                                           FontAttributes="Bold"
-                                           TextColor="{DynamicResource LabelPrimary}"
-                                           VerticalOptions="Center" />
-
                                     <ScrollView Orientation="Vertical"
                                                 VerticalScrollBarVisibility="Never"
                                                 MaximumHeightRequest="76"
@@ -411,6 +405,12 @@
                                             </BindableLayout.ItemTemplate>
                                         </FlexLayout>
                                     </ScrollView>
+                                    
+                                    <Label Text="{Binding SelectedInfoBlockTitle}"
+                                           FontSize="16"
+                                           FontAttributes="Bold"
+                                           TextColor="{DynamicResource LabelPrimary}"
+                                           VerticalOptions="Center" />
 
                                     <Border Background="{DynamicResource BackgroundSecondary}"
                                             StrokeThickness="0"

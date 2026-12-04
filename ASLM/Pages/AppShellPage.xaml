@@ -163,7 +163,7 @@
                      Margin="0,4,0,4" />
 
             <!-- Bottom section: system pages -->
-            <VerticalStackLayout Grid.Row="3" Spacing="2">
+            <VerticalStackLayout x:Name="SystemNavigation" Grid.Row="3" Spacing="2">
                 <Button x:Name="HomeButton"
                         Style="{StaticResource SidebarButton}"
                         Text="Home"

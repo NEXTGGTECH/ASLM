@@ -9,9 +9,9 @@
 		<Nullable>enable</Nullable>
     
 		<AssemblyName>ASLM</AssemblyName>
-		<Version>0.11.7.5</Version>
-		<FileVersion>0.11.7.5</FileVersion>
-		<InformationalVersion>0.11.7.5</InformationalVersion>
+		<Version>0.11.8.4</Version>
+		<FileVersion>0.11.8.4</FileVersion>
+		<InformationalVersion>0.11.8.4</InformationalVersion>
 	</PropertyGroup>
 	
 	<Import Project="..\..\ASLM.Build.props" />

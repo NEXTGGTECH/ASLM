@@ -205,7 +205,12 @@ namespace ASLM.Pages
         /// <summary>
         /// Lazily created notifications popover view.
         /// </summary>
-        private View? _notificationsView;
+        private NotificationsView? _notificationsView;
+
+        /// <summary>
+        /// Coalesces notifications popover updates from the same layout pass.
+        /// </summary>
+        private bool _notificationPositionUpdateQueued;
 
         /// <summary>
         /// Lazily created Downloads view.
@@ -444,6 +449,10 @@ namespace ASLM.Pages
             _moduleRunner.ConsoleStore.ModulePageStateChanged += OnModuleBrowserProcessesChanged;
             ThemeService.PaletteApplied += OnAppPaletteApplied;
             _shellEventsHooked = true;
+            if (OverlayContainer is { IsVisible: true, Content: NotificationsView })
+            {
+                StartTrackingNotificationsPosition();
+            }
         }
 
         /// <summary>
@@ -464,6 +473,7 @@ namespace ASLM.Pages
             _moduleRunner.ConsoleStore.ModulePageStateChanged -= OnModuleBrowserProcessesChanged;
             ThemeService.PaletteApplied -= OnAppPaletteApplied;
             _shellEventsHooked = false;
+            StopTrackingNotificationsPosition();
         }
 
         /// <summary>
@@ -777,18 +787,15 @@ namespace ASLM.Pages
         private void OpenNotificationsOverlay()
         {
             HideSettingsHost();
-            // The popover opens next to the sidebar button that was clicked.
-            _notificationsView ??= _services.GetRequiredService<NotificationsView>();
-            if (_notificationsView is NotificationsView notificationsView)
-            {
-                notificationsView.CloseRequested -= OnNotificationsCloseRequested;
-                notificationsView.CloseRequested += OnNotificationsCloseRequested;
-                var anchorBounds = GetElementBoundsInShell(NotificationsButton);
-                _ = notificationsView.OpenAtAsync(anchorBounds, Width, Height);
-            }
+            var notificationsView = _notificationsView ??= _services.GetRequiredService<NotificationsView>();
+            notificationsView.CloseRequested -= OnNotificationsCloseRequested;
+            notificationsView.CloseRequested += OnNotificationsCloseRequested;
+            notificationsView.RefreshJournalState();
+            PositionNotifications(notificationsView);
 
-            OverlayContainer.Content = _notificationsView;
+            OverlayContainer.Content = notificationsView;
             OverlayContainer.IsVisible = true;
+            StartTrackingNotificationsPosition();
         }
 
         /// <summary>
@@ -1172,7 +1179,81 @@ namespace ASLM.Pages
         // Overlay geometry
 
         /// <summary>
-        /// Calculates one child element's bounds in the shell coordinate space.
+        /// Observes the overlay and its sidebar anchor while the notifications popover is visible.
+        /// </summary>
+        private void StartTrackingNotificationsPosition()
+        {
+            StopTrackingNotificationsPosition();
+            OverlayContainer.PropertyChanged += OnNotificationsGeometryChanged;
+            NotificationsButton.PropertyChanged += OnNotificationsGeometryChanged;
+            SystemNavigation.PropertyChanged += OnNotificationsGeometryChanged;
+            QueueNotificationsPositionUpdate();
+        }
+
+        /// <summary>
+        /// Releases the geometry subscriptions when the popover or shell is no longer visible.
+        /// </summary>
+        private void StopTrackingNotificationsPosition()
+        {
+            OverlayContainer.PropertyChanged -= OnNotificationsGeometryChanged;
+            NotificationsButton.PropertyChanged -= OnNotificationsGeometryChanged;
+            SystemNavigation.PropertyChanged -= OnNotificationsGeometryChanged;
+        }
+
+        /// <summary>
+        /// Schedules a position update when the host or the button's anchor geometry changes.
+        /// </summary>
+        private void OnNotificationsGeometryChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (OverlayContainer is not { IsVisible: true, Content: NotificationsView })
+            {
+                StopTrackingNotificationsPosition();
+                return;
+            }
+
+            if (e.PropertyName is nameof(VisualElement.X) or nameof(VisualElement.Y)
+                or nameof(VisualElement.Width) or nameof(VisualElement.Height))
+            {
+                QueueNotificationsPositionUpdate();
+            }
+        }
+
+        /// <summary>
+        /// Reads the final arranged bounds once the host and sidebar have both been laid out.
+        /// </summary>
+        private void QueueNotificationsPositionUpdate()
+        {
+            if (_notificationPositionUpdateQueued) return;
+
+            _notificationPositionUpdateQueued = true;
+            var dispatched = Dispatcher.Dispatch(() =>
+            {
+                _notificationPositionUpdateQueued = false;
+                if (_shellEventsHooked && OverlayContainer is { IsVisible: true, Content: NotificationsView view })
+                {
+                    PositionNotifications(view);
+                }
+            });
+            if (!dispatched) _notificationPositionUpdateQueued = false;
+        }
+
+        /// <summary>
+        /// Positions the popover using the button and overlay container in the same coordinate space.
+        /// </summary>
+        private void PositionNotifications(NotificationsView view)
+        {
+            var buttonBounds = GetElementBoundsInShell(NotificationsButton);
+            // Before the overlay is shown, use the surface it fills to avoid stale bounds from a previous opening.
+            var hostBounds = OverlayContainer.IsVisible && OverlayContainer.Width > 0 && OverlayContainer.Height > 0
+                ? OverlayContainer.Bounds
+                : new Rect(0, 0, ShellSurface.Width, ShellSurface.Height);
+            var anchor = new Rect(buttonBounds.X - hostBounds.X, buttonBounds.Y - hostBounds.Y,
+                buttonBounds.Width, buttonBounds.Height);
+            view.PositionPopup(anchor, hostBounds.Width, hostBounds.Height);
+        }
+
+        /// <summary>
+        /// Calculates one child element's bounds relative to the shell surface that hosts the overlay.
         /// </summary>
         /// <param name="element">Element whose bounds are translated into shell coordinates.</param>
         private Rect GetElementBoundsInShell(VisualElement element)
@@ -1182,7 +1263,7 @@ namespace ASLM.Pages
             var parent = element.Parent;
 
             // Walk the MAUI visual parent chain so popovers can anchor to controls inside nested layouts.
-            while (parent is VisualElement parentElement && parentElement != this)
+            while (parent is VisualElement parentElement && parentElement != ShellSurface)
             {
                 x += parentElement.Bounds.X;
                 y += parentElement.Bounds.Y;
