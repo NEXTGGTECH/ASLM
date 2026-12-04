@@ -21,6 +21,8 @@
 
 		<ASLMRepoRoot>$(MSBuildThisFileDirectory)..\..\</ASLMRepoRoot>
 		<ASLMAppOutputDir>$(ASLMRepoRoot)Build\$(Configuration)\ASLM-windows-amd64\App\</ASLMAppOutputDir>
+		<ASLMTestAppProject>$(MSBuildThisFileDirectory)..\ASLM.csproj</ASLMTestAppProject>
+		<ASLMTestPatcherProject>$(MSBuildThisFileDirectory)..\Patcher\Patcher-CLI\ASLM.Patcher.CLI.csproj</ASLMTestPatcherProject>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -48,6 +50,9 @@
 
 	<ItemGroup>
 		<Using Include="Xunit" />
+		<ASLMTestDependency Include="$(ASLMTestAppProject)"
+		                    AslmInputProperties="TargetFramework=$(TargetFramework);Platform=x64;SelfContained=false" />
+		<ASLMTestDependency Include="$(ASLMTestPatcherProject)" />
 	</ItemGroup>
 
 	<Target Name="CleanTestLayout" BeforeTargets="BuildAslmApp">
@@ -57,20 +62,20 @@
 	<Target Name="BuildAslmApp" BeforeTargets="BeforeBuild">
 		<!-- The app is referenced through HintPath, so the test project's implicit restore never
 		     covers it. Restore it explicitly first: cold checkouts and CI runners have no obj/. -->
-		<MSBuild Projects="$(MSBuildThisFileDirectory)..\ASLM.csproj"
+		<MSBuild Projects="$(ASLMTestAppProject)"
 		         Targets="Restore"
 		         Properties="Configuration=$(Configuration);SkipUnitTestsOnBuild=true;SelfContained=false" />
-		<MSBuild Projects="$(MSBuildThisFileDirectory)..\ASLM.csproj"
+		<MSBuild Projects="$(ASLMTestAppProject)"
 		         Targets="Build"
 		         Properties="Configuration=$(Configuration);SkipUnitTestsOnBuild=true;SelfContained=false" />
 	</Target>
 
 	<!-- The self-update contract test drives the real patcher executable. -->
 	<Target Name="BuildPatcherCli" BeforeTargets="BeforeBuild" Condition="'$(ASLMBuildPatcherCli)' != 'false'">
-		<MSBuild Projects="$(MSBuildThisFileDirectory)..\Patcher\Patcher-CLI\ASLM.Patcher.CLI.csproj"
+		<MSBuild Projects="$(ASLMTestPatcherProject)"
 		         Targets="Restore"
 		         Properties="Configuration=$(Configuration);SkipUnitTestsOnBuild=true;OutputPath=$(ASLMTestLayoutRoot)Patcher\;AppendTargetFrameworkToOutputPath=false" />
-		<MSBuild Projects="$(MSBuildThisFileDirectory)..\Patcher\Patcher-CLI\ASLM.Patcher.CLI.csproj"
+		<MSBuild Projects="$(ASLMTestPatcherProject)"
 		         Targets="Build"
 		         Properties="Configuration=$(Configuration);SkipUnitTestsOnBuild=true;OutputPath=$(ASLMTestLayoutRoot)Patcher\;AppendTargetFrameworkToOutputPath=false" />
 	</Target>
@@ -87,5 +92,7 @@
 		      DestinationFolder="$(OutputPath)"
 		      SkipUnchangedFiles="true" />
 	</Target>
+
+	<Import Project="..\ASLM.Test.targets" />
 
 </Project>

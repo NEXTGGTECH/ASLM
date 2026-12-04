@@ -33,4 +33,6 @@
 		<Using Include="Xunit" />
 	</ItemGroup>
 
+	<Import Project="..\..\ASLM.Test.targets" />
+
 </Project>

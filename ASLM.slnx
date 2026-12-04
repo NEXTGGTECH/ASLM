@@ -17,6 +17,7 @@
     <Platform Solution="*|AMD64" Project="x64" />
     <Platform Solution="*|ARM64" Project="ARM64" />
     <BuildDependency Project="ASLM/Launcher/ASLM.Launcher.csproj" />
+    <BuildDependency Project="ASLM/Installer/Tests/ASLM.Installer.Tests.csproj" />
   </Project>
   <Project Path="ASLM/Installer/Installer-Bootstrapper/ASLM.Installer.Bootstrapper.csproj">
     <Platform Solution="*|AMD64" Project="x64" />
@@ -56,6 +57,7 @@
     <Platform Solution="*|ARM64" Project="ARM64" />
     <BuildDependency Project="ASLM/ASLM.csproj" />
     <BuildDependency Project="ASLM/Patcher/Patcher/ASLM.Patcher.csproj" />
+    <BuildDependency Project="ASLM/Launcher/Tests/ASLM.Launcher.Tests.csproj" />
   </Project>
   <Project Path="ASLM/Launcher/Tests/ASLM.Launcher.Tests.csproj">
     <Platform Solution="*|AMD64" Project="AnyCPU" />

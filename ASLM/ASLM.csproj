@@ -117,6 +117,13 @@
 		<ASLMLegalOutputFile>$(MSBuildProjectDirectory)\Resources\Raw\legal-documents.json</ASLMLegalOutputFile>
 	</PropertyGroup>
 	
+	<ItemGroup>
+		<ASLMTestSource Include="..\ASLM.Build.props;Installer\Build\Installer.Build.targets;$(ASLMLegalSourceDir)\*.md" />
+		<!-- MAUI discovers XAML through NuGet targets, so it must also be visible before the first restore. -->
+		<ASLMTestSource Include="**\*.xaml"
+		                Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);Installer\**;Launcher\**;Patcher\**;Tests\**;Platforms\Linux\**;Platforms\MacCatalyst\**" />
+	</ItemGroup>
+
 	
 	<ItemGroup>
 		<!-- App Icon -->

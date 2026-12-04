@@ -15,6 +15,7 @@
 		<EnableDefaultMauiItems>false</EnableDefaultMauiItems>
 		<!-- The bootstrapper shows fatal errors through WinForms message boxes. -->
 		<UseWindowsForms>true</UseWindowsForms>
+		<ASLMTestPatcherProject>$(MSBuildThisFileDirectory)..\..\Patcher\Patcher-CLI\ASLM.Patcher.CLI.csproj</ASLMTestPatcherProject>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -45,18 +46,21 @@
 	<ItemGroup>
 		<Using Include="FluentAssertions" />
 		<Using Include="Xunit" />
+		<ASLMTestDependency Include="$(ASLMTestPatcherProject)" />
 	</ItemGroup>
 
 	<!-- The dual-version contract test drives the real CLI patcher executable. -->
 	<Target Name="BuildPatcherCli" BeforeTargets="BeforeBuild" Condition="'$(ASLMBuildPatcherCli)' != 'false'">
 		<!-- The CLI is built directly (no ProjectReference), so restore it explicitly for
 		     cold checkouts and CI runners where no obj/ exists yet. -->
-		<MSBuild Projects="$(MSBuildThisFileDirectory)..\..\Patcher\Patcher-CLI\ASLM.Patcher.CLI.csproj"
+		<MSBuild Projects="$(ASLMTestPatcherProject)"
 		         Targets="Restore"
 		         Properties="Configuration=$(Configuration);SkipUnitTestsOnBuild=true" />
-		<MSBuild Projects="$(MSBuildThisFileDirectory)..\..\Patcher\Patcher-CLI\ASLM.Patcher.CLI.csproj"
+		<MSBuild Projects="$(ASLMTestPatcherProject)"
 		         Targets="Build"
 		         Properties="Configuration=$(Configuration);SkipUnitTestsOnBuild=true" />
 	</Target>
+
+	<Import Project="..\..\ASLM.Test.targets" />
 
 </Project>
