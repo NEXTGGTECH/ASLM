@@ -1,7 +1,9 @@
 // Copyright NEXTGGTECH. Apache License 2.0.
 
+using System.Collections.Concurrent;
 using System.Text.Json;
 using ASLM.Patcher;
+using ASLM.Services.Modules;
 using FluentAssertions;
 
 namespace ASLM.Patcher.Tests
@@ -243,6 +245,137 @@ namespace ASLM.Patcher.Tests
 
             // The payload had no Data folder, but "Data" was not preserved this time.
             File.Exists(Path.Combine(TargetRoot, "Data", "App", "ASLM_Data.json")).Should().BeFalse();
+        }
+
+        /// <summary>
+        /// Verifies that every packaged layout adds missing ids to the profile while preserving local manifests,
+        /// files and directories, including on a second update with the same seeds.
+        /// </summary>
+        [Theory]
+        [InlineData("windows", "Modules")]
+        [InlineData("linux", "App/seed/Modules")]
+        [InlineData("macos", "Contents/Resources/seed/Modules")]
+        public async Task Imports_only_missing_module_ids_from_the_staged_catalog(string layout, string seedPath)
+        {
+            // Seed both an installed module and a catalog entry under names different from their archive names.
+            var profileModules = Path.Combine(_root, "Modules");
+            var target = layout switch
+            {
+                "windows" => _root,
+                "macos" => Path.Combine(_root, "ASLM.app"),
+                _ => TargetRoot
+            };
+            const string installed = """{"Id":"LOCAL","status":{"installed":true}}""";
+            var installedManifest = WriteModuleManifest(profileModules, "renamed", installed);
+            var catalogManifest = WriteModuleManifest(profileModules, "custom-entry", """{"id":"catalog"}""");
+            WriteModuleManifest(profileModules, "chat/payload", """{"id":"was-nested"}""");
+            var oldModule = Path.Combine(profileModules, "recover");
+            Directory.CreateDirectory(oldModule);
+            File.WriteAllText(Path.Combine(oldModule, "settings.json"), "keep");
+            File.WriteAllText(Path.Combine(profileModules, "recover-2"), "also keep");
+            var appRegistry = Path.Combine(_root, "Data", "App", "ASLM_Modules.json");
+            File.WriteAllText(appRegistry, """["local","recover"]""");
+
+            // Publish one missing entry for each id, including duplicate archive ids and malformed seed manifests.
+            SeedPendingUpdate(preserve: ["Data"], targetOverride: target, seedStaging: WriteSeeds);
+            (await RunPatcher("-NoProfile", "-NonInteractive", "-Command", "exit")).Should().Be(0);
+
+            File.ReadAllText(installedManifest).Should().Be(installed);
+            File.ReadAllText(catalogManifest).Should().Be("""{"id":"catalog"}""");
+            File.ReadAllText(appRegistry).Should().Be("""["local","recover"]""");
+            File.ReadAllText(Path.Combine(oldModule, "settings.json")).Should().Be("keep");
+            File.ReadAllText(Path.Combine(profileModules, "recover-2")).Should().Be("also keep");
+            File.Exists(Path.Combine(oldModule, ModuleManifestDiscovery.ManifestFileName)).Should().BeFalse();
+            File.ReadAllText(Path.Combine(profileModules, "recover-3", ModuleManifestDiscovery.ManifestFileName))
+                .Should().Be("""{"id":"recover","status":{"installed":false}}""");
+            File.ReadAllText(Path.Combine(profileModules, "recover-3", "assets", "icon.txt")).Should().Be("packaged");
+            string[] expectedDirectories = ["chat", "custom-entry", "new", "recover", "recover-3", "renamed", "was-nested"];
+            Directory.GetDirectories(profileModules).Select(Path.GetFileName).Order(StringComparer.Ordinal)
+                .Should().Equal(expectedDirectories);
+
+            // Persisted user changes win even when the update ships the same id again.
+            var addedManifest = WriteModuleManifest(profileModules, "new", """{"id":"new","name":"Edited locally"}""");
+            SeedPendingUpdate(preserve: ["Data"], targetOverride: target, seedStaging: WriteSeeds);
+            (await RunPatcher("-NoProfile", "-NonInteractive", "-Command", "exit")).Should().Be(0);
+            File.ReadAllText(addedManifest).Should().Contain("Edited locally");
+            Directory.GetDirectories(profileModules).Select(Path.GetFileName).Order(StringComparer.Ordinal)
+                .Should().Equal(expectedDirectories);
+
+            // Creates templates using the layout of the extracted release archive.
+            void WriteSeeds(string payload)
+            {
+                var seeds = Path.Combine(payload, seedPath);
+                WriteModuleManifest(seeds, "bundled-original", """{"id":"local"}""");
+                WriteModuleManifest(seeds, "bundled-entry", """{"id":"CATALOG"}""");
+                WriteModuleManifest(seeds, "new", """{"id":"new"}""");
+                WriteModuleManifest(seeds, "new-duplicate", """{"id":"NEW"}""");
+                WriteModuleManifest(seeds, "recover", """{"id":"recover","status":{"installed":false}}""");
+                WriteModuleManifest(seeds, "invalid-json", "{");
+                WriteModuleManifest(seeds, "invalid-id", """{"id":42}""");
+                WriteModuleManifest(seeds, "no-id", """{"id":" "}""");
+                WriteModuleManifest(seeds, "nested/payload", """{"id":"ignored-nested"}""");
+                WriteModuleManifest(seeds, "was-nested", """{"id":"was-nested"}""");
+                var assets = Directory.CreateDirectory(Path.Combine(seeds, "recover", "assets"));
+                File.WriteAllText(Path.Combine(assets.FullName, "icon.txt"), "packaged");
+            }
+        }
+
+        /// <summary>
+        /// Verifies that failure after publishing a seed removes the addition alongside the app rollback.
+        /// </summary>
+        [Fact]
+        public async Task Removes_only_the_imported_module_directories_when_the_patch_rolls_back()
+        {
+            var modules = Path.Combine(_root, "Modules");
+            var kept = WriteModuleManifest(modules, "renamed", """{"id":"local"}""");
+            SeedPendingUpdate(targetOverride: _root, seedStaging: payload =>
+            {
+                WriteModuleManifest(Path.Combine(payload, "Modules"), "local", """{"id":"local"}""");
+                WriteModuleManifest(Path.Combine(payload, "Modules"), "added", """{"id":"added"}""");
+            });
+
+            // Persisting the installed tag fails after the module addition because the preserved settings are invalid.
+            File.WriteAllText(Path.Combine(_root, "Data", "App", "ASLM_Data.json"), "{");
+            (await RunPatcher("-NoProfile", "-NonInteractive", "-Command", "exit")).Should().Be(1);
+
+            File.ReadAllText(Path.Combine(_root, "App", "ASLM.dll")).Should().Be("old-app");
+            File.ReadAllText(kept).Should().Be("""{"id":"local"}""");
+            Directory.Exists(Path.Combine(modules, "added")).Should().BeFalse();
+            File.ReadAllText(Path.Combine(_root, ".aslm-update", "logs", "Patcher.log"))
+                .Should().Contain("Added bundled module 'added'").And.Contain("Previous application files restored");
+        }
+
+        /// <summary>
+        /// Verifies that concurrent startup imports from two bundle versions publish one folder for the same id.
+        /// </summary>
+        [Fact]
+        public async Task Concurrent_seeders_create_one_entry_per_id()
+        {
+            Directory.Delete(Path.Combine(_root, "Modules"));
+            var firstSeed = Path.Combine(_root, "first-seed");
+            var secondSeed = Path.Combine(_root, "second-seed");
+            WriteModuleManifest(firstSeed, "first-name", """{"id":"MODULE"}""");
+            WriteModuleManifest(secondSeed, "second-name", """{"id":"module"}""");
+            var messages = new ConcurrentQueue<string>();
+
+            await Task.WhenAll(
+                Task.Run(() => ModuleSeedImporter.SeedProfile(firstSeed, _root, messages.Enqueue)),
+                Task.Run(() => ModuleSeedImporter.SeedProfile(secondSeed, _root, messages.Enqueue)));
+
+            Directory.GetDirectories(Path.Combine(_root, "Modules")).Should().ContainSingle();
+            messages.Should().ContainSingle()
+                .Which.Should().Contain("Added bundled module");
+        }
+
+        /// <summary>
+        /// Creates a root manifest for a module fixture and returns its path for byte-for-byte assertions.
+        /// </summary>
+        private static string WriteModuleManifest(string modulesRoot, string folder, string json)
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(modulesRoot, folder));
+            var manifest = Path.Combine(directory.FullName, ModuleManifestDiscovery.ManifestFileName);
+            File.WriteAllText(manifest, json);
+            return manifest;
         }
 
 

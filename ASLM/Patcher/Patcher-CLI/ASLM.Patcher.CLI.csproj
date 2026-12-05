@@ -24,6 +24,8 @@
 	<ItemGroup>
 		<Compile Include="..\Patcher\Program.cs" Link="PatcherRunner.cs" />
 		<Compile Include="..\..\Installer\Shared\AppRegistration.cs" Link="Shared\AppRegistration.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleManifestDiscovery.cs" Link="Shared\ModuleManifestDiscovery.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleSeedImporter.cs" Link="Shared\ModuleSeedImporter.cs" />
 		<InternalsVisibleTo Include="ASLM.Patcher.Tests" />
 	</ItemGroup>
 

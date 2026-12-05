@@ -41,6 +41,8 @@
 	<!-- The patcher keeps the entry in the installed applications current after self-updates. -->
 	<ItemGroup>
 		<Compile Include="..\..\Installer\Shared\AppRegistration.cs" Link="Shared\AppRegistration.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleManifestDiscovery.cs" Link="Shared\ModuleManifestDiscovery.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleSeedImporter.cs" Link="Shared\ModuleSeedImporter.cs" />
 	</ItemGroup>
 
 </Project>

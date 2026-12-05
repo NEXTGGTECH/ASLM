@@ -41,6 +41,8 @@
 		<Compile Include="..\Uninstaller\Services\UninstallerService.Processes.cs" Link="Uninstaller\UninstallerService.Processes.cs" />
 		<Compile Include="..\Uninstaller\Services\UninstallerService.Removal.cs" Link="Uninstaller\UninstallerService.Removal.cs" />
 		<Compile Include="..\..\Patcher\Patcher\Program.cs" Link="Patcher\Patcher.Program.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleManifestDiscovery.cs" Link="Patcher\ModuleManifestDiscovery.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleSeedImporter.cs" Link="Patcher\ModuleSeedImporter.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

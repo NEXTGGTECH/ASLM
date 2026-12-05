@@ -13,6 +13,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using ASLM.Installer;
+using ASLM.Services.Modules;
 using Microsoft.Win32;
 
 namespace ASLM.Patcher
@@ -307,7 +308,7 @@ namespace ASLM.Patcher
                 }
 
                 // Normalize the preserve rules and make sure the paths cannot damage anything outside the update.
-                var preservePatterns = NormalizePreservePatterns(pending.Preserve);
+                var preservePatterns = NormalizePreservePatterns([.. pending.Preserve, ModuleSeedImporter.ModulesFolderName]);
                 ValidateUpdatePaths(root, targetRoot, stagingPath, backupPath, archivePath);
 
                 // On Windows and Linux the launcher may live in a separate shared installation folder. Its files are
@@ -323,6 +324,7 @@ namespace ASLM.Patcher
                 // Order: back up the replaceable files, clear them, then copy the staged files in. Preserved
                 // paths (user data) are skipped by every step through the same filter.
                 var replacementStarted = false;
+                var addedModuleDirectories = new List<string>();
                 try
                 {
                     Log($"Target root: {targetRoot}");
@@ -339,6 +341,10 @@ namespace ASLM.Patcher
                     replacementStarted = true;
                     ClearDirectory(targetRoot, relativePath => ShouldReplacePath(relativePath, preservePatterns));
                     CopyDirectory(stagingPath, targetRoot, ShouldCopyPath);
+
+                    // Populate the profile from the staged catalog without merging into existing module directories.
+                    ModuleSeedImporter.AddMissingModules(
+                        GetStagedModuleSeeds(stagingPath, targetRoot), root, Log, addedModuleDirectories);
 
                     // The shared folder follows while the staged files still exist; that step never undoes the
                     // per-user update, because each user's copy works on its own.
@@ -370,6 +376,11 @@ namespace ASLM.Patcher
                     if (replacementStarted)
                     {
                         Log("Patch failed. Attempting rollback...");
+                        foreach (var directory in addedModuleDirectories)
+                        {
+                            TryDeleteDirectory(directory, reportFailure: true);
+                        }
+
                         ClearDirectory(targetRoot, relativePath => ShouldReplacePath(relativePath, preservePatterns));
                         CopyDirectory(backupPath, targetRoot);
                         Log("Previous application files restored.");
@@ -513,6 +524,19 @@ namespace ASLM.Patcher
 
 
         // Preserve handling
+
+        /// <summary>
+        /// Locates the bundled module catalog in the staged macOS bundle, Windows payload or Linux app directory.
+        /// </summary>
+        private static string GetStagedModuleSeeds(string stagingPath, string targetRoot)
+        {
+            var folder = ModuleSeedImporter.ModulesFolderName;
+            if (Path.TrimEndingDirectorySeparator(targetRoot).EndsWith(".app", StringComparison.OrdinalIgnoreCase))
+                return Path.Combine(stagingPath, "Contents", "Resources", "seed", folder);
+
+            var windowsSeeds = Path.Combine(stagingPath, folder);
+            return Directory.Exists(windowsSeeds) ? windowsSeeds : Path.Combine(stagingPath, "App", "seed", folder);
+        }
 
         /// <summary>
         /// Normalizes preserved path patterns once before replacement begins.
@@ -1858,9 +1882,9 @@ namespace ASLM.Patcher
         }
 
         /// <summary>
-        /// Deletes one directory on a best-effort basis.
+        /// Deletes one directory on a best-effort basis, optionally reporting failed rollback cleanup.
         /// </summary>
-        private static void TryDeleteDirectory(string path)
+        private static void TryDeleteDirectory(string path, bool reportFailure = false)
         {
             try
             {
@@ -1869,9 +1893,10 @@ namespace ASLM.Patcher
                     Directory.Delete(path, recursive: true);
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Best effort cleanup only.
+                // Continue restoring the application even if a directory is locked.
+                if (reportFailure) Log($"Could not remove directory '{path}': {ex.Message}");
             }
         }
 

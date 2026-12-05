@@ -1,6 +1,7 @@
 // Copyright NEXTGGTECH. Apache License 2.0.
 
 using System.Text.Json.Nodes;
+using ASLM.Services.Modules;
 
 namespace ASLM.Services.Internal
 {
@@ -14,7 +15,7 @@ namespace ASLM.Services.Internal
         /// <summary>
         /// Top-level folders of the data root that are created and seeded from the packaged templates.
         /// </summary>
-        private static readonly string[] RootFolders = ["Data", "Engines", "Models", "Modules"];
+        private static readonly string[] RootFolders = ["Data", "Engines", "Models", ModuleSeedImporter.ModulesFolderName];
 
 
         // Data location
@@ -44,6 +45,12 @@ namespace ASLM.Services.Internal
                 var targetDirectory = Path.Combine(dataDirectory, folder);
                 Directory.CreateDirectory(targetDirectory);
                 var sourceDirectory = Path.Combine(seedDirectory, folder);
+                if (folder == ModuleSeedImporter.ModulesFolderName)
+                {
+                    ModuleSeedImporter.SeedProfile(sourceDirectory, dataDirectory, Console.Error.WriteLine);
+                    continue;
+                }
+
                 if (!Directory.Exists(sourceDirectory)) continue;
 
                 // Templates come only from the packaged seed tree; do not enumerate a developer's data root.
