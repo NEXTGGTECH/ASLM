@@ -41,9 +41,9 @@ namespace ASLM.Services.Internal
         private Gtk.EventControllerLegacy? _pointerEvents;
 
         /// <summary>
-        /// Whether the current output update should scroll to the bottom after layout.
+        /// Whether the viewport follows output across GTK's text layout passes.
         /// </summary>
-        private bool _pendingFollow;
+        private bool _followOutput;
 
         /// <summary>
         /// Position to restore once GTK has recalculated the scrollable extent.
@@ -124,13 +124,10 @@ namespace ASLM.Services.Internal
             ApplyTheme();
             ApplyScrollChrome();
 
-            if (_textView is { } textView)
-            {
-                _pointerEvents = Gtk.EventControllerLegacy.New();
-                _pointerEvents.SetPropagationPhase(Gtk.PropagationPhase.Capture);
-                _pointerEvents.OnEvent += OnPointerEvent;
-                textView.AddController(_pointerEvents);
-            }
+            _pointerEvents = Gtk.EventControllerLegacy.New();
+            _pointerEvents.SetPropagationPhase(Gtk.PropagationPhase.Capture);
+            _pointerEvents.OnEvent += OnPointerEvent;
+            platformView.AddController(_pointerEvents);
 
             VirtualView.ConnectOutput(ApplyOutput);
         }
@@ -144,17 +141,14 @@ namespace ASLM.Services.Internal
             _generation++;
             _viewportQueued = false;
             _pendingPosition = null;
-            _pendingFollow = false;
+            _followOutput = false;
             _rendered = string.Empty;
 
-            if (_textView is { } textView)
+            if (_pointerEvents is { } pointerEvents)
             {
-                if (_pointerEvents is { } pointerEvents)
-                {
-                    pointerEvents.OnEvent -= OnPointerEvent;
-                    textView.RemoveController(pointerEvents);
-                    _pointerEvents = null;
-                }
+                pointerEvents.OnEvent -= OnPointerEvent;
+                platformView.RemoveController(pointerEvents);
+                _pointerEvents = null;
             }
 
             // Detach the adjustment signals before the native widgets go away.
@@ -177,13 +171,14 @@ namespace ASLM.Services.Internal
         /// <summary>
         /// Tracks pointer and touch sequences without claiming or consuming GTK events.
         /// </summary>
-        private bool OnPointerEvent(Gtk.EventControllerLegacy sender, Gtk.EventControllerLegacy.EventSignalArgs args)
+        private bool OnPointerEvent(Gtk.EventControllerLegacy sender, Gtk.EventControllerLegacy.EventSignalArgs _)
         {
-            switch (args.Event.GetEventType())
+            // Read the event from GTK because GirCore cannot extract GdkEvent from the signal argument.
+            switch (sender.GetCurrentEvent()?.GetEventType())
             {
                 case Gdk.EventType.ButtonPress:
                 case Gdk.EventType.TouchBegin:
-                    _pendingFollow = false;
+                    _followOutput = false;
                     _pendingPosition = null;
                     VirtualView.SetSelectionGesture(true);
                     break;
@@ -194,7 +189,8 @@ namespace ASLM.Services.Internal
                     VirtualView.SetSelectionGesture(false);
                     break;
                 case Gdk.EventType.Scroll:
-                    _pendingFollow = false;
+                case Gdk.EventType.KeyPress:
+                    _followOutput = false;
                     _pendingPosition = null;
                     break;
             }
@@ -215,9 +211,9 @@ namespace ASLM.Services.Internal
             // Resolve a preceding viewport correction before capturing the next one.
             if (_pendingPosition.HasValue && !sessionChanged) ApplyViewport();
             var offset = adjustment.GetValue();
-            _pendingFollow = sessionChanged || _pendingFollow || VirtualView.ShouldFollowOutput(offset, GetMaximumOffset(adjustment));
+            _followOutput = sessionChanged || _followOutput || VirtualView.ShouldFollowOutput(offset, GetMaximumOffset(adjustment));
             var appendOnly = output.Text.StartsWith(_rendered, StringComparison.Ordinal);
-            _pendingPosition = _pendingFollow || appendOnly ? null : output.PreservePosition(previous, offset, GetLineTop);
+            _pendingPosition = _followOutput || appendOnly ? null : output.PreservePosition(previous, offset, GetLineTop);
 
             var buffer = _textView.GetBuffer();
             _applyingOutput = true;
@@ -283,17 +279,16 @@ namespace ASLM.Services.Internal
 
             _viewportQueued = true;
             var generation = _generation;
-            if (!VirtualView.Dispatcher.Dispatch(() =>
+
+            // Apply the adjustment outside GTK's layout notifications so it uses the newly measured extent.
+            GLib.Functions.IdleAdd(GLib.Constants.PRIORITY_DEFAULT_IDLE, () =>
             {
-                if (generation != _generation) return;
+                if (generation != _generation) return false;
                 ApplyViewport();
                 _pendingPosition = null;
-                _pendingFollow = false;
                 _viewportQueued = false;
-            }))
-            {
-                _viewportQueued = false;
-            }
+                return false;
+            });
         }
 
         /// <summary>
@@ -303,11 +298,11 @@ namespace ASLM.Services.Internal
             VirtualView.UseCustomScrollBar ? Gtk.PolicyType.External : Gtk.PolicyType.Automatic);
 
         /// <summary>
-        /// Applies the pending position again if layout changes the extent before the queued viewport pass.
+        /// Schedules another viewport update whenever GTK publishes a new scrollable extent.
         /// </summary>
         private void OnGeometryChanged(Gtk.Adjustment sender, EventArgs args)
         {
-            if (!_applyingOutput) ApplyViewport();
+            if (!_applyingOutput) QueueViewportRefresh();
         }
 
         /// <summary>
@@ -322,7 +317,7 @@ namespace ASLM.Services.Internal
         {
             if (_adjustment is not { } adjustment) return;
             var maximum = GetMaximumOffset(adjustment);
-            if (_pendingFollow) adjustment.SetValue(maximum);
+            if (_followOutput) adjustment.SetValue(maximum);
             else if (_pendingPosition is { } position)
                 adjustment.SetValue(Math.Clamp(position.Resolve(GetLineTop), 0, maximum));
             PublishScrollMetrics();
@@ -340,7 +335,7 @@ namespace ASLM.Services.Internal
         private void ScrollTo(double offset)
         {
             if (_adjustment is not { } adjustment) return;
-            _pendingFollow = false;
+            _followOutput = false;
             _pendingPosition = null;
             adjustment.SetValue(Math.Clamp(offset, 0, GetMaximumOffset(adjustment)));
         }
