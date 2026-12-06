@@ -1,6 +1,7 @@
 // Copyright NEXTGGTECH. Apache License 2.0.
 
 using System.Text;
+using static ASLM.Installer.Uninstaller.NativeTaskDialog;
 
 namespace ASLM.Installer.Uninstaller
 {
@@ -16,6 +17,26 @@ namespace ASLM.Installer.Uninstaller
         /// Title of every uninstaller dialog.
         /// </summary>
         private const string Caption = "ASLM Uninstaller";
+
+        /// <summary>
+        /// Custom button for removing data of the current user.
+        /// </summary>
+        private const int OnlyForMe = 100;
+
+        /// <summary>
+        /// Custom button for removing the shared installation and data of every user.
+        /// </summary>
+        private const int ForAllUsers = 101;
+
+        /// <summary>
+        /// Custom button for closing programs that hold installed files.
+        /// </summary>
+        private const int ClosePrograms = 102;
+
+        /// <summary>
+        /// Custom button for rechecking which processes are still running.
+        /// </summary>
+        private const int CheckAgain = 103;
 
         /// <summary>
         /// Most entries listed per group on the result page; the rest are only counted.
@@ -74,35 +95,30 @@ namespace ASLM.Installer.Uninstaller
                 .Append($"Your ASLM folder: {userAppPath ?? "none"}")
                 .ToString();
 
-            var onlyForMe = new TaskDialogCommandLinkButton(
-                "Only for me",
-                "Deletes your ASLM folder with your settings, accounts, engines, models and modules. ASLM stays "
-                + "installed for the other users.");
-            var forAllUsers = new TaskDialogCommandLinkButton(
-                "For all users",
-                "Deletes ASLM from this computer together with the ASLM folders of every user.")
+            // Text after the newline is the description of a native command link.
+            var page = new Page("Remove ASLM")
             {
-                ShowShieldIcon = !UninstallerLaunch.IsElevated()
-            };
-
-            var page = new TaskDialogPage
-            {
-                Caption = Caption,
-                Heading = "Remove ASLM",
                 Text = "Choose for whom ASLM is removed. Deleted data cannot be restored.",
-                Buttons = { onlyForMe, forAllUsers, TaskDialogButton.Cancel },
-                Expander = CreateDetails(details),
-                Footnote = notice is null ? null : new TaskDialogFootnote(notice) { Icon = TaskDialogIcon.Warning },
+                Buttons =
+                [
+                    new(OnlyForMe, "Only for me\nDeletes your ASLM folder with your settings, accounts, engines, "
+                        + "models and modules. ASLM stays installed for the other users."),
+                    new(ForAllUsers, "For all users\nDeletes ASLM from this computer together with the ASLM folders "
+                        + "of every user.")
+                ],
+                CommandLinks = true,
+                ShieldButtonId = UninstallerLaunch.IsElevated() ? null : ForAllUsers,
+                Details = details,
+                Footer = notice,
                 AllowCancel = true
             };
 
-            var choice = TaskDialog.ShowDialog(page, TaskDialogStartupLocation.CenterScreen);
-            if (choice == onlyForMe)
+            return new NativeTaskDialog(Caption, page).Show() switch
             {
-                return UninstallScope.CurrentUser;
-            }
-
-            return choice == forAllUsers ? UninstallScope.AllUsers : null;
+                OnlyForMe => UninstallScope.CurrentUser,
+                ForAllUsers => UninstallScope.AllUsers,
+                _ => null
+            };
         }
 
 
@@ -117,7 +133,7 @@ namespace ASLM.Installer.Uninstaller
         {
             var plan = _service.CreatePlan(_installation, scope);
             _removed = false;
-            TaskDialog.ShowDialog(CreateCheckedPage(plan), TaskDialogStartupLocation.CenterScreen);
+            new NativeTaskDialog(Caption, CreateCheckedPage(plan)).Show();
             return _removed;
         }
 
@@ -125,7 +141,7 @@ namespace ASLM.Installer.Uninstaller
         /// Checks for running programs and returns the page that follows: the list of programs when some still run,
         /// otherwise the progress page that starts the removal.
         /// </summary>
-        private TaskDialogPage CreateCheckedPage(UninstallPlan plan)
+        private Page CreateCheckedPage(UninstallPlan plan)
         {
             var blocking = _service.FindBlockingProcesses(plan);
             return blocking.Count > 0
@@ -137,150 +153,125 @@ namespace ASLM.Installer.Uninstaller
         /// Creates the page that lists the programs holding files of the installation, with actions to close them
         /// or to check again after the user closed them.
         /// </summary>
-        private TaskDialogPage CreateProcessesPage(UninstallPlan plan, IReadOnlyList<BlockingProcess> blocking)
+        private Page CreateProcessesPage(UninstallPlan plan, IReadOnlyList<BlockingProcess> blocking)
         {
-            var closeButton = new TaskDialogButton("Close programs", allowCloseDialog: false);
-            var retryButton = new TaskDialogButton("Check again", allowCloseDialog: false);
-            var page = new TaskDialogPage
+            return new Page("Close ASLM first")
             {
-                Caption = Caption,
-                Heading = "Close ASLM first",
                 Text = "These programs use files that are removed:" + Environment.NewLine
                     + string.Join(Environment.NewLine, blocking.Select(process => $"{process.Name} (process {process.Id})")),
-                Icon = TaskDialogIcon.Warning,
-                Buttons = { closeButton, retryButton, TaskDialogButton.Cancel },
-                Expander = CreateDetails(string.Join(Environment.NewLine, blocking.Select(process => process.ExecutablePath))),
-                AllowCancel = true
+                Icon = WarningIcon,
+                Buttons = [new(ClosePrograms, "Close programs"), new(CheckAgain, "Check again")],
+                Details = string.Join(Environment.NewLine, blocking.Select(process => process.ExecutablePath)),
+                AllowCancel = true,
+                HandleButton = (dialog, button) =>
+                {
+                    switch (button)
+                    {
+                        case ClosePrograms:
+                            dialog.Navigate(CreateClosingPage(plan, blocking));
+                            return true;
+                        case CheckAgain:
+                            NavigateSafely(dialog, () => CreateCheckedPage(plan));
+                            return true;
+                        default:
+                            return false;
+                    }
+                }
             };
+        }
 
-            retryButton.Click += (_, _) => NavigateSafely(page, () => CreateCheckedPage(plan));
-
-            // Closing can take the whole grace period, so it runs off the UI thread behind a waiting page.
-            closeButton.Click += async (_, _) =>
+        /// <summary>
+        /// Closes processes in the background and rechecks them once the worker finishes.
+        /// </summary>
+        private Page CreateClosingPage(UninstallPlan plan, IReadOnlyList<BlockingProcess> blocking)
+        {
+            Task? work = null;
+            return new Page("Closing programs...")
             {
-                var closingPage = new TaskDialogPage
+                ProgressFlags = PageFlags.MarqueeProgress,
+                DisableClose = true,
+                Opened = () => work = Task.Run(() => _service.CloseProcesses(blocking, CloseGracePeriod)),
+                Tick = dialog =>
                 {
-                    Caption = Caption,
-                    Heading = "Closing programs...",
-                    ProgressBar = new TaskDialogProgressBar(TaskDialogProgressBarState.Marquee),
-                    Buttons = { new TaskDialogButton("Close", enabled: false) },
-                    AllowCancel = false
-                };
-                page.Navigate(closingPage);
-
-                try
-                {
-                    await Task.Run(() => _service.CloseProcesses(blocking, CloseGracePeriod));
+                    if (work is { IsCompleted: true })
+                    {
+                        NavigateSafely(dialog, () =>
+                        {
+                            work.GetAwaiter().GetResult();
+                            return CreateCheckedPage(plan);
+                        });
+                    }
                 }
-                catch (Exception ex)
-                {
-                    closingPage.Navigate(CreateErrorPage(ex.Message));
-                    return;
-                }
-
-                NavigateSafely(closingPage, () => CreateCheckedPage(plan));
             };
-
-            return page;
         }
 
         /// <summary>
         /// Creates the page that runs the removal once it is shown and then moves on to the result.
         /// </summary>
-        private TaskDialogPage CreateProgressPage(UninstallPlan plan)
+        private Page CreateProgressPage(UninstallPlan plan)
         {
-            var progressBar = new TaskDialogProgressBar { Minimum = 0, Maximum = 100 };
-            var page = new TaskDialogPage
+            var progress = new RemovalProgress();
+            Task<UninstallResult>? work = null;
+
+            // Only the native window thread applies progress and navigates to the result.
+            return new Page("Removing ASLM...")
             {
-                Caption = Caption,
-                Heading = "Removing ASLM...",
                 Text = "Preparing removal...",
-                ProgressBar = progressBar,
-                Buttons = { new TaskDialogButton("Close", enabled: false) },
-                AllowCancel = false
-            };
-
-            // The removal runs off the UI thread; its progress reports arrive on the UI thread. Reports still queued
-            // when the removal ends are dropped, because the dialog has moved on to the next page by then.
-            page.Created += async (_, _) =>
-            {
-                var finished = false;
-                var progress = new Progress<UninstallProgress>(update =>
+                ProgressFlags = PageFlags.Progress,
+                DisableClose = true,
+                Opened = () => work = Task.Run(() => _service.Uninstall(plan, progress)),
+                Tick = dialog =>
                 {
-                    if (finished)
+                    if (work is { IsCompleted: true })
                     {
-                        return;
+                        NavigateSafely(dialog, () =>
+                        {
+                            var result = work.GetAwaiter().GetResult();
+                            _removed = true;
+                            return CreateResultPage(plan, result);
+                        });
                     }
-
-                    page.Text = update.Message;
-                    progressBar.Value = update.Percent;
-                });
-
-                TaskDialogPage nextPage;
-                try
-                {
-                    var result = await Task.Run(() => _service.Uninstall(plan, progress));
-                    _removed = true;
-                    nextPage = CreateResultPage(plan, result);
+                    else if (progress.TakeLatest() is { } update)
+                    {
+                        dialog.SetProgress(update);
+                    }
                 }
-                catch (Exception ex)
-                {
-                    nextPage = CreateErrorPage(ex.Message);
-                }
-
-                finished = true;
-                page.Navigate(nextPage);
             };
-
-            return page;
         }
 
         /// <summary>
         /// Creates the page that reports the result and lists the entries that wait for a restart or stayed.
         /// </summary>
-        private static TaskDialogPage CreateResultPage(UninstallPlan plan, UninstallResult result)
+        private static Page CreateResultPage(UninstallPlan plan, UninstallResult result)
         {
             var forCurrentUser = plan.Scope == UninstallScope.CurrentUser;
-            var page = new TaskDialogPage
-            {
-                Caption = Caption,
-                Heading = forCurrentUser ? "ASLM has been removed for you" : "ASLM has been removed",
-                Buttons = { TaskDialogButton.Close }
-            };
-
             if (result.NotRemoved.Count > 0)
             {
-                page.Icon = TaskDialogIcon.Warning;
-                page.Heading = forCurrentUser ? "ASLM has been partly removed for you" : "ASLM has been partly removed";
-                page.Text = "Some items could not be deleted. Close the programs that use them and delete the items "
-                    + "listed in the details.";
-            }
-            else if (result.ScheduledForReboot.Count > 0)
-            {
-                page.Text = "Some files are in use. Windows deletes them when the computer restarts.";
-            }
-
-            if (!result.IsComplete)
-            {
-                page.Expander = CreateDetails(FormatEntries(result));
+                return new Page(forCurrentUser ? "ASLM has been partly removed for you" : "ASLM has been partly removed")
+                {
+                    Icon = WarningIcon,
+                    Text = "Some items could not be deleted. Close the programs that use them and delete the items "
+                        + "listed in the details.",
+                    Details = FormatEntries(result)
+                };
             }
 
-            return page;
+            var page = new Page(forCurrentUser ? "ASLM has been removed for you" : "ASLM has been removed");
+            return result.IsComplete
+                ? page
+                : page with
+                {
+                    Text = "Some files are in use. Windows deletes them when the computer restarts.",
+                    Details = FormatEntries(result)
+                };
         }
 
         /// <summary>
         /// Creates the page that reports a removal that stopped with an error.
         /// </summary>
-        private static TaskDialogPage CreateErrorPage(string message)
+        private static Page CreateErrorPage(string message)
         {
-            return new TaskDialogPage
-            {
-                Caption = Caption,
-                Heading = "ASLM could not be removed",
-                Text = message,
-                Icon = TaskDialogIcon.Error,
-                Buttons = { TaskDialogButton.Close }
-            };
+            return new Page("ASLM could not be removed") { Text = message, Icon = ErrorIcon };
         }
 
 
@@ -291,16 +282,8 @@ namespace ASLM.Installer.Uninstaller
         /// </summary>
         public static void ShowError(string message)
         {
-            TaskDialog.ShowDialog(
-                new TaskDialogPage
-                {
-                    Caption = Caption,
-                    Heading = "ASLM cannot be uninstalled",
-                    Text = message,
-                    Icon = TaskDialogIcon.Error,
-                    Buttons = { TaskDialogButton.Close }
-                },
-                TaskDialogStartupLocation.CenterScreen);
+            var page = new Page("ASLM cannot be uninstalled") { Text = message, Icon = ErrorIcon };
+            new NativeTaskDialog(Caption, page).Show();
         }
 
 
@@ -310,9 +293,9 @@ namespace ASLM.Installer.Uninstaller
         /// Moves from one page to the page that a function creates; an error while creating it moves to the error
         /// page instead, so an event handler never ends with an unhandled exception.
         /// </summary>
-        private static void NavigateSafely(TaskDialogPage current, Func<TaskDialogPage> createNext)
+        private static void NavigateSafely(NativeTaskDialog dialog, Func<Page> createNext)
         {
-            TaskDialogPage next;
+            Page next;
             try
             {
                 next = createNext();
@@ -322,19 +305,7 @@ namespace ASLM.Installer.Uninstaller
                 next = CreateErrorPage(ex.Message);
             }
 
-            current.Navigate(next);
-        }
-
-        /// <summary>
-        /// Creates the collapsed details area of a page.
-        /// </summary>
-        private static TaskDialogExpander CreateDetails(string text)
-        {
-            return new TaskDialogExpander(text)
-            {
-                CollapsedButtonText = "Show details",
-                ExpandedButtonText = "Hide details"
-            };
+            dialog.Navigate(next);
         }
 
         /// <summary>
@@ -370,6 +341,33 @@ namespace ASLM.Installer.Uninstaller
             }
 
             builder.AppendLine();
+        }
+
+        /// <summary>
+        /// Passes the most recent report from the removal worker to the native dialog timer.
+        /// </summary>
+        private sealed class RemovalProgress : IProgress<UninstallProgress>
+        {
+            /// <summary>
+            /// Report waiting for the window thread to render it.
+            /// </summary>
+            private UninstallProgress? _latest;
+
+            /// <summary>
+            /// Publishes an update from the removal worker.
+            /// </summary>
+            public void Report(UninstallProgress value)
+            {
+                Interlocked.Exchange(ref _latest, value);
+            }
+
+            /// <summary>
+            /// Returns an update once so the dialog only redraws when progress changes.
+            /// </summary>
+            public UninstallProgress? TakeLatest()
+            {
+                return Interlocked.Exchange(ref _latest, null);
+            }
         }
     }
 }

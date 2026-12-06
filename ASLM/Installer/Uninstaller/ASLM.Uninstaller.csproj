@@ -8,7 +8,8 @@
 		<Nullable>enable</Nullable>
 		<AssemblyName>uninstall</AssemblyName>
 		<RootNamespace>ASLM.Installer.Uninstaller</RootNamespace>
-		<UseWindowsForms>true</UseWindowsForms>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<PublishAot Condition="'$(Configuration)' == 'Release'">true</PublishAot>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<Version>0.11.9.5</Version>
 		<FileVersion>0.11.9.5</FileVersion>
@@ -23,13 +24,18 @@
 		<OutputPath>$(ASLMBuildOutputRoot)</OutputPath>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(SelfContained)' == 'true'">
+	<PropertyGroup Condition="'$(SelfContained)' == 'true' or '$(PublishAot)' == 'true'">
 		<OutputPath>$(MSBuildProjectDirectory)\obj\$(Configuration)\uninstaller-sc-build\</OutputPath>
+		<!-- Native objects for different architectures must use separate intermediate directories. -->
+		<AppendRuntimeIdentifierToOutputPath Condition="'$(PublishAot)' == 'true'">true</AppendRuntimeIdentifierToOutputPath>
+		<!-- Symbols would land in the payload root and from there in every per-user folder. -->
+		<CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(SelfContained)' == 'true' and '$(PublishAot)' != 'true'">
 		<PublishSingleFile>true</PublishSingleFile>
 		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-		<!-- Symbols would land in the payload root and from there in every per-user folder. -->
-		<CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
 	</PropertyGroup>
 
 	<PropertyGroup>

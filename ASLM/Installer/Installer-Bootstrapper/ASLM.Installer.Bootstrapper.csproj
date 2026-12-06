@@ -85,9 +85,11 @@
 		<!-- The installed applications entry starts uninstall.exe, so a payload without it must not be packed. -->
 		<Error Condition="!Exists('$(ASLMPayloadSourceRoot)uninstall.exe')" Text="uninstall.exe was not published into $(ASLMPayloadSourceRoot). Build ASLM/Installer/Installer-Bootstrapper so MSBuild publishes the uninstaller before packing the payload." />
 
+		<!-- Incremental builds may still contain managed uninstaller files from the previous build layout. -->
 		<ZipInstallerDirectory SourceDir="$(ASLMPayloadSourceRoot)"
 		                       OutputFile="$(ASLMPayloadFile)"
 		                       CompressionLevel="Fastest"
+		                       ExcludedFileNames="uninstall.dll;uninstall.deps.json;uninstall.runtimeconfig.json;uninstall.pdb"
 		                       ExcludedRelativePrefixes="Installer;.aslm-update"
 		                       MaxPayloadSizeGB="$(ASLMInstallerMaxPayloadSizeGB)"
 		                       AllowLargePayload="$(ASLMInstallerAllowLargePayload)" />

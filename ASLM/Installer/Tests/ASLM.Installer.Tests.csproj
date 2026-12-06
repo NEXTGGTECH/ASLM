@@ -7,6 +7,7 @@
 		<RootNamespace>ASLM.Installer.Tests</RootNamespace>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<IsPackable>false</IsPackable>
 		<IsTestProject>true</IsTestProject>
 
@@ -38,6 +39,7 @@
 		<Compile Include="..\Installer-Bootstrapper\Program.cs" Link="Installer-Bootstrapper\Program.cs" />
 		<Compile Include="..\Shared\AppRegistration.cs" Link="Shared\AppRegistration.cs" />
 		<Compile Include="..\Uninstaller\UninstallerLaunch.cs" Link="Uninstaller\UninstallerLaunch.cs" />
+		<Compile Include="..\Uninstaller\Services\ShellShortcut.cs" Link="Uninstaller\ShellShortcut.cs" />
 		<Compile Include="..\Uninstaller\Services\UninstallerService.cs" Link="Uninstaller\UninstallerService.cs" />
 		<Compile Include="..\Uninstaller\Services\UninstallerService.Processes.cs" Link="Uninstaller\UninstallerService.Processes.cs" />
 		<Compile Include="..\Uninstaller\Services\UninstallerService.Removal.cs" Link="Uninstaller\UninstallerService.Removal.cs" />
