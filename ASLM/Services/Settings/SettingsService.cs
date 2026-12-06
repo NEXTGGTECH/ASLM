@@ -65,7 +65,6 @@ namespace ASLM.Services.Settings
     /// <param name="PortStart">Persisted first module port as draft text.</param>
     /// <param name="AslmApiPageVisible">Whether the ASLM API page is shown in the sidebar.</param>
     /// <param name="RestoreLastPage">Whether ASLM restores the last shell page on startup.</param>
-    /// <param name="DisableHomePage">Whether the home page is disabled.</param>
     /// <param name="ConsoleBaseline">Persisted console preferences.</param>
     /// <param name="UpdateBaseline">Persisted update preferences.</param>
     public sealed record AslmDraftSnapshot(
@@ -73,7 +72,6 @@ namespace ASLM.Services.Settings
         string PortStart,
         bool AslmApiPageVisible,
         bool RestoreLastPage,
-        bool DisableHomePage,
         ConsoleBaseline ConsoleBaseline,
         UpdateBaseline UpdateBaseline);
 
@@ -414,7 +412,6 @@ namespace ASLM.Services.Settings
                 appData.Data.Ports.ModulesStart.ToString(CultureInfo.InvariantCulture),
                 appData.Data.Api.SidebarVisible,
                 appData.Data.Navigation.RestoreLastPage,
-                appData.Data.Navigation.DisableHomePage,
                 new ConsoleBaseline(
                     appData.Data.Consoles.SidebarVisible,
                     appData.Data.Consoles.ShowCompletedProcesses,
@@ -437,7 +434,6 @@ namespace ASLM.Services.Settings
             ConsoleBaseline consoleDraft,
             AppUpdateSettings updateSettings,
             bool restoreLastPage,
-            bool disableHomePage,
             bool aslmApiPageVisible,
             bool legalAutoAcceptUpdates)
         {
@@ -466,7 +462,6 @@ namespace ASLM.Services.Settings
 
             // Shell navigation and legal preferences follow, each normalized after its values are set.
             appData.Data.Navigation.RestoreLastPage = restoreLastPage;
-            appData.Data.Navigation.DisableHomePage = disableHomePage;
             appData.Data.Navigation.Normalize();
             appData.Data.Api.SidebarVisible = aslmApiPageVisible;
 
@@ -491,7 +486,7 @@ namespace ASLM.Services.Settings
         /// <summary>
         /// Builds ASLM defaults for ports, API, console, navigation, and legal sections.
         /// </summary>
-        public static (string PortStart, bool AslmApiPageVisible, ConsoleBaseline ConsoleDefaults, bool RestoreLastPage, bool DisableHomePage, bool LegalAutoAcceptUpdates) BuildDefaultAslmDrafts()
+        public static (string PortStart, bool AslmApiPageVisible, ConsoleBaseline ConsoleDefaults, bool RestoreLastPage, bool LegalAutoAcceptUpdates) BuildDefaultAslmDrafts()
         {
             var defaultPorts = new AppPortConfig();
             var defaultConsoles = new AppConsoleConfig();
@@ -506,7 +501,6 @@ namespace ASLM.Services.Settings
                     defaultConsoles.ShowCompletedProcesses,
                     defaultConsoles.ShowIndividualModuleConsoles),
                 defaultNavigation.RestoreLastPage,
-                defaultNavigation.DisableHomePage,
                 defaultLegal.AutoAcceptUpdates);
         }
 

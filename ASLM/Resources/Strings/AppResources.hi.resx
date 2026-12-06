@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>डाउनलोड</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>होम</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>मॉड्यूल</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>GitHub अनुरोध सीमा पूरी हो गई</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>डिस्क {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU अनुपलब्ध</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>नेट {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>प्रक्रियाएं {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>RAM {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>सत्र {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>अंतिम मॉड्यूल गतिविधि {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>अभी तक कोई मॉड्यूल गतिविधि दर्ज नहीं</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>कुल {0}</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>जीवनचक्र और कंसोल गतिविधि</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>प्रबंधित मॉड्यूल</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>ASLM ट्री के अंदर {0} सक्रिय चाइल्ड प्रक्रियाएँ</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>अभी कोई प्रबंधित चाइल्ड प्रक्रिया सक्रिय नहीं</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>ऐप प्रक्रिया और प्रबंधित चाइल्ड ट्री</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>ASLM रनटाइम</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>{0} पर सैंपल किया गया</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>लाइव</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>होस्ट मशीन लोड</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>सिस्टम</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>विवरण</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>डिस्क</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>नाम</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>नेट</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>सैंपल की प्रतीक्षा</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>प्रबंधित प्रक्रियाएँ</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>सक्रिय</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>लाइव प्रबंधित प्रक्रियाओं वाले मॉड्यूल</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} कनेक्शन</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 कनेक्शन</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} लॉजिकल कोर</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>एप्लिकेशन होस्ट और प्रबंधित उपप्रक्रियाएँ</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>संयुक्त प्रबंधित प्रक्रिया I/O</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>R {0} - W {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>GPU काउंटर उपलब्ध नहीं</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>इंस्टॉल किए गए</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>डिस्क पर मिले मॉड्यूल</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>नेटवर्क</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>ASLM ट्री में खुले TCP और UDP एंडपॉइंट</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Rx {0} - Tx {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>उपलब्ध नहीं</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>प्रक्रियाएँ</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>ASLM द्वारा प्रबंधित लाइव उपप्रक्रियाएँ</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} रेज़िडेंट</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>चल रहे</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>सक्षम चिह्नित मॉड्यूल</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>सत्र</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} सक्रिय कंसोल सत्र</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>{0} द्वारा</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>इंस्टॉल किया गया मॉड्यूल</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>लॉन्च हो रहा है</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>रुका हुआ</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>रोक रहा है</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>मॉड्यूल</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>लोड हो रहा है</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>होम</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>स्वीकार करें और जारी रखें</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>{0} के लिए डाउनलोड स्रोत निर्धारित नहीं हो सका</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>चल रहे</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>रोक रहा है</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>मॉड्यूल की स्थिति</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>कंसोल पृष्ठ दिखाएँ</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>होम पेज अक्षम करें (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>बदलाव छोड़ें</value>

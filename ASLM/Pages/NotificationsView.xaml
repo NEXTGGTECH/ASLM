@@ -184,7 +184,6 @@
                                             </HorizontalStackLayout>
                                         </VerticalStackLayout>
 
-                                        <!-- Ghost icon (same pattern as HomeView process row actions) -->
                                         <Border Grid.Column="2"
                                                 IsVisible="{Binding CanDismiss}"
                                                 Background="Transparent"

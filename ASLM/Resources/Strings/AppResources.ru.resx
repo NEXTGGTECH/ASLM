@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>Загрузки</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>Главная</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>Модули</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>Исчерпан лимит запросов к GitHub</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>Диск {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU н/д</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>Сеть {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>Процессы {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>ОЗУ {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>Сеанс {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>Последняя активность модуля: {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>Активность модулей пока не зафиксирована</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>всего {0}</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>Жизненный цикл и активность в консолях</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>Управляемые модули</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>{0} активных дочерних процессов в дереве ASLM</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>Сейчас нет активных управляемых дочерних процессов</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>Процесс приложения и управляемое дочернее дерево</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>Среда выполнения ASLM</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>Снимок в {0}</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>Активно</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>Нагрузка на хост-машину</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>Система</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>Подробности</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>Диск</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>Имя</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>Сеть</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>Ожидание снимка</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>Управляемые процессы</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>Активные</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>Модули с активными управляемыми процессами</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} подкл.</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 подкл.</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} логических ядер</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>Хост приложения и управляемые подпроцессы</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>Суммарный ввод-вывод управляемых процессов</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>Чт. {0} - Зап. {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>Счётчики GPU недоступны</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>Установлено</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>Модули, обнаруженные на диске</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>Сеть</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>Открытые конечные точки TCP и UDP в дереве ASLM</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Приём {0} - Передача {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>н/д</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>Процессы</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>Активные подпроцессы, управляемые ASLM</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} резидентно</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>Запущено</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>Модули, отмеченные как включённые</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>Сеансы</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} активных сеансов консоли</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>от {0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>Установленный модуль</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>Запуск</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>Остановлен</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>Остановка</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>Модули</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>Загрузка</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>Главная</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>Принять и продолжить</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>Не удалось определить источник загрузки для {0}</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>Запущено</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>Остановка</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>Состояние модуля</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>Показывать страницу «Консоли»</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>Отключить главную страницу (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>Отменить изменения</value>

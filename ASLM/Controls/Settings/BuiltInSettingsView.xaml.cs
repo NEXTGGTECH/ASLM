@@ -121,11 +121,6 @@ namespace ASLM.Controls.Settings
         /// </summary>
         public SettingsToggle RestoreLastPageInput => RestoreLastPageToggle;
 
-        /// <summary>
-        /// Switch that disables the Home page.
-        /// </summary>
-        public SettingsToggle DisableHomePageInput => DisableHomePageToggle;
-
 
         // Account controls
 
@@ -407,8 +402,6 @@ namespace ASLM.Controls.Settings
             // Core settings.
             RestoreLastPageRow.Title = L.Get(LocalizationKeys.Settings_RestoreLastPage_Title);
             RestoreLastPageRow.Description = string.Empty;
-            DisableHomePageRow.Title = L.Get(LocalizationKeys.Settings_DisableHomePage_Title);
-            DisableHomePageRow.Description = string.Empty;
             PortsCategory.Title = L.Get(LocalizationKeys.Settings_Ports);
             ModulePortTitle.Text = L.Get(LocalizationKeys.Settings_ModulePortTitle);
             ModulePortInfoButton.Description = string.Empty;

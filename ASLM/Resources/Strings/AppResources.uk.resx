@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>Завантаження</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>Головна</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>Модулі</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>Вичерпано ліміт запитів до GitHub</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>Диск {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU н/д</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>Мережа {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>Процеси {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>ОЗП {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>Сеанс {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>Остання активність модуля {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>Активність модулів ще не зафіксовано</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>{0} загалом</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>Життєвий цикл і активність консолей</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>Керовані модулі</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>{0} активних дочірніх процесів у дереві ASLM</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>Наразі немає активних керованих дочірніх процесів</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>Процес додатка та кероване дерево дочірніх</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>Середовище виконання ASLM</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>Зразок о {0}</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>Наживо</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>Навантаження хост-машини</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>Система</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>ЦП</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>Деталі</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>Диск</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>Назва</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>Мережа</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>ОЗП</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>Очікування зразка</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>Керовані процеси</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>Активні</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>Модулі з активними керованими процесами</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} підкл.</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 підкл.</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} логічних ядер</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>Хост додатка та керовані підпроцеси</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>Комбінований ввід-вивід керованих процесів</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>Ч {0} - З {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>Лічильники GPU недоступні</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>Встановлено</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>Модулі, знайдені на диску</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>Мережа</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>Відкриті кінцеві точки TCP і UDP у дереві ASLM</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Прийом {0} - Передача {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>н/д</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>Процеси</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>Активні підпроцеси, якими керує ASLM</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} резидентно</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>Працює</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>Увімкнені модулі</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>Сеанси</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} активних сеансів консолі</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>від {0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>Встановлений модуль</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>Запуск</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>Зупинено</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>Зупинка</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>Модулі</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>Завантаження</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>Головна</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>Прийняти й продовжити</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>Не вдалося визначити джерело завантаження для {0}</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>Працює</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>Зупинка</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>Стан модуля</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>Показувати сторінку «Консолі»</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>Вимкнути головну сторінку (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>Відхилити зміни</value>

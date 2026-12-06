@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>下載</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>首頁</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>模組</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>已達 GitHub 請求上限</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>磁碟 {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU 不可用</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>網路 {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>程序 {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>記憶體 {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>工作階段 {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>上次模組活動 {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>尚未記錄模組活動</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>共 {0} 個</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>生命週期與主控台活動</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>受管理模組</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>ASLM 樹狀結構內有 {0} 個作用中的子程序</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>目前沒有作用中的受管理子程序</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>應用程式程序與受管理子程序樹</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>ASLM 執行階段</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>於 {0} 取樣</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>即時</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>主機負載</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>系統</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>詳細資訊</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>磁碟</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>名稱</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>網路</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>等待取樣</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>受管理程序</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>作用中</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>具有即時受管理程序的模組</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} 連線</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 連線</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} 個邏輯核心</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>應用程式主機與受管理子程序</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>合併的受管理程序 I/O</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>讀 {0} - 寫 {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>GPU 計數器無法使用</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>已安裝</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>在磁碟上發現的模組</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>網路</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>ASLM 樹狀結構中開啟的 TCP 與 UDP 端點</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>接收 {0} - 傳送 {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>不適用</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>程序</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>ASLM 管理的即時子程序</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>常駐 {0}</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>執行中</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>標記為已啟用的模組</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>工作階段</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} 個作用中的主控台工作階段</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>作者：{0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>已安裝的模組</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>啟動中</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>已停止</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>停止中</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>模組</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>載入中</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>首頁</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>接受並繼續</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>無法判定 {0} 的下載來源</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>執行中</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>停止中</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>模組狀態</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>顯示「主控台」頁面</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>停用首頁 (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>捨棄變更</value>

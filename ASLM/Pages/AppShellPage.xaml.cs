@@ -48,11 +48,6 @@ namespace ASLM.Pages
         private const string IconMenu = "icon_menu.png";
 
         /// <summary>
-        /// Packaged image of the Home navigation button.
-        /// </summary>
-        private const string IconHome = "icon_home.png";
-
-        /// <summary>
         /// Packaged image of the Consoles navigation button.
         /// </summary>
         private const string IconConsole = "icon_console.png";
@@ -181,11 +176,6 @@ namespace ASLM.Pages
         /// Whether the first load already ran, so later loads of the page do not repeat startup work.
         /// </summary>
         private bool _hasLoaded;
-
-        /// <summary>
-        /// Lazily created Home view.
-        /// </summary>
-        private View? _homeView;
 
         /// <summary>
         /// Lazily created Consoles view.
@@ -327,7 +317,7 @@ namespace ASLM.Pages
             SidePanel.WidthRequest = _panelExpanded ? PanelExpandedWidth : PanelCollapsedWidth;
 
             // The buttons of the system views share styling, alignment and active-state handling.
-            _navButtons = [HomeButton, ConsolesButton, ModulesButton, AslmApiButton, NotificationsButton, DownloadsButton, SettingsButton];
+            _navButtons = [ConsolesButton, ModulesButton, AslmApiButton, NotificationsButton, DownloadsButton, SettingsButton];
 
             // Initialize the built-in buttons before the first selection and keep their native content aligned.
             HookSidebarButton(CollapseButton);
@@ -346,7 +336,6 @@ namespace ASLM.Pages
             // Show or hide the optional system views according to the current settings.
             ApplyAslmApiNavigationState();
             ApplyConsoleNavigationState();
-            ApplyHomeNavigationState();
 
             _localization.CultureChanged += OnLocalizationCultureChanged;
         }
@@ -397,7 +386,6 @@ namespace ASLM.Pages
             await RefreshModulesAsync();
             ApplyAslmApiNavigationState();
             ApplyConsoleNavigationState();
-            ApplyHomeNavigationState();
             ScheduleEnsureModuleBrowserLeftToRight();
             RestoreInitialPage();
             _ = StartModulesAndPreparationAsync();
@@ -561,7 +549,7 @@ namespace ASLM.Pages
             {
                 ClearModuleBrowserNavigationTarget();
                 _moduleBrowserModule = null;
-                NavigateTo(HomeButton);
+                NavigateTo(ModulesButton);
             }
             else if (_activeModule is { HasPage: true, Status.Enabled: true } activeModule && Browser.IsVisible)
             {
@@ -578,11 +566,6 @@ namespace ASLM.Pages
             if (_consolesView is ConsolesView consolesView)
             {
                 _ = consolesView.RefreshAsync();
-            }
-
-            if (_homeView is HomeView homeView)
-            {
-                _ = homeView.RefreshAsync();
             }
 
             if (_aslmApiView is AslmApiView aslmApiView)
@@ -638,13 +621,13 @@ namespace ASLM.Pages
 
             if (!isVisible && _activeNavButton == AslmApiButton)
             {
-                NavigateTo(HomeButton);
+                NavigateTo(ModulesButton);
             }
         }
 
         /// <summary>
         /// Shows the consoles navigation item according to the saved user preference,
-        /// and leaves the consoles view for Home when it was active and gets hidden.
+        /// and opens Modules if the active Consoles view is hidden.
         /// </summary>
         private void ApplyConsoleNavigationState()
         {
@@ -654,19 +637,8 @@ namespace ASLM.Pages
 
             if (!isVisible && _activeNavButton == ConsolesButton)
             {
-                NavigateTo(HomeButton);
-            }
-        }
-
-        /// <summary>
-        /// Hides the unfinished home page and leaves it when the setting is saved.
-        /// When Home is the active view and gets hidden, the shell switches to Modules.
-        /// </summary>
-        private void ApplyHomeNavigationState()
-        {
-            HomeButton.IsVisible = !_appData.Data.Navigation.DisableHomePage;
-            if (!HomeButton.IsVisible && _activeNavButton == HomeButton)
                 NavigateTo(ModulesButton);
+            }
         }
 
         /// <summary>
@@ -674,7 +646,6 @@ namespace ASLM.Pages
         /// </summary>
         private void OnNavigationSettingsSaved(object? sender, EventArgs e)
         {
-            ApplyHomeNavigationState();
             ApplyAslmApiNavigationState();
         }
 
@@ -845,7 +816,7 @@ namespace ASLM.Pages
 
         /// <summary>
         /// Hides the overlay container when the settings view requests close, then applies console visibility and
-        /// refreshes the Consoles and Home views, if created, so they pick up changes made in the settings.
+        /// refreshes the Consoles view if it has been created.
         /// </summary>
         private void OnSettingsCloseRequested(object? sender, EventArgs e)
         {
@@ -855,11 +826,6 @@ namespace ASLM.Pages
             if (_consolesView is ConsolesView consolesView)
             {
                 _ = consolesView.RefreshAsync();
-            }
-
-            if (_homeView is HomeView homeView)
-            {
-                _ = homeView.RefreshAsync();
             }
         }
 
@@ -1280,15 +1246,9 @@ namespace ASLM.Pages
         /// Activates one shell view and updates button highlighting.
         /// Leaves any active module page while retaining its document for a later return.
         /// </summary>
-        /// <param name="navButton">
-        /// Sidebar button of the view to show; Home is replaced by Modules when the Home page is disabled.
-        /// </param>
+        /// <param name="navButton">Sidebar button of the view to show.</param>
         private void NavigateTo(Button navButton)
         {
-            // Home may be disabled by the user, in which case Modules is the landing view.
-            if (navButton == HomeButton && _appData.Data.Navigation.DisableHomePage)
-                navButton = ModulesButton;
-
             var previousSelection = GetActiveSidebarButton();
 
             // Release an unfinished page to background preparation and retain any already loaded document.
@@ -1313,20 +1273,13 @@ namespace ASLM.Pages
         /// </summary>
         private void RestoreInitialPage()
         {
-            // Restore the saved route only if its sidebar entry (or module page) is still available;
-            // anything else falls back to Home at the end.
+            // Restore the saved route if its sidebar entry or module page is available, otherwise open Modules.
             _appData.Data.Navigation.Normalize();
             var route = _appData.Data.Navigation.GetInitialPage();
             if (string.Equals(route, ShellNavigationRoute.Consoles, StringComparison.Ordinal) &&
                 ConsolesButton.IsVisible)
             {
                 NavigateTo(ConsolesButton);
-                return;
-            }
-
-            if (string.Equals(route, ShellNavigationRoute.Modules, StringComparison.Ordinal))
-            {
-                NavigateTo(ModulesButton);
                 return;
             }
 
@@ -1350,7 +1303,7 @@ namespace ASLM.Pages
                 }
             }
 
-            NavigateTo(HomeButton);
+            NavigateTo(ModulesButton);
         }
 
         /// <summary>
@@ -1359,11 +1312,6 @@ namespace ASLM.Pages
         /// <param name="navButton">Sidebar button to map.</param>
         private string? GetRouteForButton(Button navButton)
         {
-            if (navButton == HomeButton)
-            {
-                return ShellNavigationRoute.Home;
-            }
-
             if (navButton == ConsolesButton)
             {
                 return ShellNavigationRoute.Consoles;
@@ -1399,18 +1347,10 @@ namespace ASLM.Pages
         }
 
         /// <summary>
-        /// Opens the home dashboard.
-        /// </summary>
-        internal void OpenHome()
-        {
-            NavigateTo(HomeButton);
-        }
-
-        /// <summary>
         /// Opens the enabled consoles page and optionally focuses one module's merged output.
         /// </summary>
         /// <param name="moduleSourcePath">Manifest source path of the module to focus, or null to just refresh.</param>
-        internal void OpenConsoles(string? moduleSourcePath = null)
+        internal void OpenConsoles(string? moduleSourcePath)
         {
             // Programmatic shortcuts must respect the same preference as the sidebar.
             if (!_appData.Data.Consoles.SidebarVisible)
@@ -1434,25 +1374,6 @@ namespace ASLM.Pages
             _ = consolesView.ShowModuleAsync(moduleSourcePath);
         }
 
-        /// <summary>
-        /// Opens the modules page and optionally scrolls one module card into view.
-        /// </summary>
-        /// <param name="moduleSourcePath">
-        /// Manifest source path of the module card to focus, or null to just open the page.
-        /// </param>
-        internal void OpenModules(string? moduleSourcePath = null)
-        {
-            NavigateTo(ModulesButton);
-
-            if (string.IsNullOrWhiteSpace(moduleSourcePath) ||
-                _modulesView is not ModulesView modulesView)
-            {
-                return;
-            }
-
-            modulesView.FocusModule(moduleSourcePath);
-        }
-
 
         // View resolution
 
@@ -1464,18 +1385,6 @@ namespace ASLM.Pages
         /// <param name="button">Sidebar button whose view is needed.</param>
         private View GetViewForButton(Button button)
         {
-            if (button == HomeButton)
-            {
-                if (_homeView == null)
-                {
-                    var homeView = _services.GetRequiredService<HomeView>();
-                    homeView.Initialize(this);
-                    _homeView = homeView;
-                }
-
-                return _homeView;
-            }
-
             if (button == ConsolesButton)
             {
                 _consolesView ??= _services.GetRequiredService<ConsolesView>();
@@ -1501,8 +1410,7 @@ namespace ASLM.Pages
 
             if (button == DownloadsButton || button == NotificationsButton)
             {
-                return ContentArea.Content ?? GetViewForButton(
-                    _appData.Data.Navigation.DisableHomePage ? ModulesButton : HomeButton);
+                return ContentArea.Content ?? GetViewForButton(ModulesButton);
             }
 
             if (button == AslmApiButton)
@@ -1541,11 +1449,6 @@ namespace ASLM.Pages
         private string GetButtonLabel(Button button)
         {
             // One localized caption per static sidebar button.
-            if (button == HomeButton)
-            {
-                return L.Get(LocalizationKeys.AppShell_Nav_Home);
-            }
-
             if (button == ConsolesButton)
             {
                 return L.Get(LocalizationKeys.AppShell_Nav_Consoles);
@@ -2597,11 +2500,6 @@ namespace ASLM.Pages
                 return IconMenu;
             }
 
-            if (button == HomeButton)
-            {
-                return IconHome;
-            }
-
             if (button == ConsolesButton)
             {
                 return IconConsole;
@@ -2648,16 +2546,11 @@ namespace ASLM.Pages
 
         /// <summary>
         /// Returns the palette resource key used to tint the sidebar icon when this navigation row is active.
-        /// Home, Consoles, Modules and ASLM API have their own accent; every other button uses the label color.
+        /// Consoles, Modules and ASLM API have their own accent; every other button uses the label color.
         /// </summary>
         /// <param name="button">Sidebar button that is being activated.</param>
         private string GetActiveNavIconPaletteKey(Button button)
         {
-            if (button == HomeButton)
-            {
-                return "SystemBlue";
-            }
-
             if (button == ConsolesButton)
             {
                 return "SystemPurple";

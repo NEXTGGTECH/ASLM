@@ -10,17 +10,12 @@ namespace ASLM.Models
         // Routes
 
         /// <summary>
-        /// Route of the home dashboard; also the fallback for unknown routes.
-        /// </summary>
-        public const string Home = "home";
-
-        /// <summary>
         /// Route of the built-in consoles page.
         /// </summary>
         public const string Consoles = "consoles";
 
         /// <summary>
-        /// Route of the modules page.
+        /// Route of the modules page and the fallback for unsupported routes.
         /// </summary>
         public const string Modules = "modules";
 
@@ -44,7 +39,7 @@ namespace ASLM.Models
         {
             var normalizedId = moduleId?.Trim();
             return string.IsNullOrWhiteSpace(normalizedId)
-                ? Home
+                ? Modules
                 : $"{ModulePrefix}{normalizedId}";
         }
 
@@ -70,25 +65,15 @@ namespace ASLM.Models
         }
 
         /// <summary>
-        /// Canonicalizes supported routes and falls back to the home dashboard for unknown values.
+        /// Canonicalizes supported routes and falls back to the modules page for unknown values.
         /// </summary>
         public static string Normalize(string? route)
         {
             // Match the fixed page routes case-insensitively and return their canonical spelling.
             var candidate = route?.Trim();
-            if (string.Equals(candidate, Home, StringComparison.OrdinalIgnoreCase))
-            {
-                return Home;
-            }
-
             if (string.Equals(candidate, Consoles, StringComparison.OrdinalIgnoreCase))
             {
                 return Consoles;
-            }
-
-            if (string.Equals(candidate, Modules, StringComparison.OrdinalIgnoreCase))
-            {
-                return Modules;
             }
 
             if (string.Equals(candidate, AslmApi, StringComparison.OrdinalIgnoreCase))
@@ -96,10 +81,10 @@ namespace ASLM.Models
                 return AslmApi;
             }
 
-            // Anything else must be a well-formed module route, otherwise fall back to home.
+            // Anything else must be a well-formed module route, otherwise open Modules.
             return TryGetModuleId(candidate, out var moduleId)
                 ? ForModule(moduleId)
-                : Home;
+                : Modules;
         }
     }
 }

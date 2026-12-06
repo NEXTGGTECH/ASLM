@@ -27,9 +27,8 @@ namespace ASLM.Tests.Services.Internal
 
             store.IsFirstRun.Should().BeTrue();
             store.Data.Api.SidebarVisible.Should().BeTrue();
-            store.Data.Navigation.DisableHomePage.Should().BeTrue();
             store.Data.Navigation.RestoreLastPage.Should().BeTrue();
-            store.Data.Navigation.LastPage.Should().Be(ShellNavigationRoute.Home);
+            store.Data.Navigation.LastPage.Should().Be(ShellNavigationRoute.Modules);
             store.Data.Personalization.Appearance.Should().Be("System");
             store.Data.Personalization.Language.Should().Be(AppLocalizationService.GetDefaultLanguage());
             File.Exists(layout.AppDataFilePath).Should().BeTrue("LoadAsync persists defaults when the file is missing");
@@ -47,7 +46,6 @@ namespace ASLM.Tests.Services.Internal
 
             store.Data.FirstRunCompleted = true;
             store.Data.User.Name = "RoundTrip";
-            store.Data.Navigation.DisableHomePage = false;
             store.Data.Navigation.RestoreLastPage = false;
             store.Data.Navigation.LastPage = ShellNavigationRoute.ForModule("aslm-chat");
             store.Data.Navigation.SidebarExpanded = true;
@@ -57,7 +55,6 @@ namespace ASLM.Tests.Services.Internal
             await reloaded.LoadAsync();
 
             reloaded.IsFirstRun.Should().BeFalse();
-            reloaded.Data.Navigation.DisableHomePage.Should().BeFalse();
             reloaded.Data.User.Name.Should().Be("RoundTrip");
             reloaded.Data.Navigation.RestoreLastPage.Should().BeFalse();
             reloaded.Data.Navigation.LastPage.Should().Be("module::aslm-chat");
@@ -110,9 +107,8 @@ namespace ASLM.Tests.Services.Internal
 
             await store.LoadAsync();
 
-            store.Data.Navigation.DisableHomePage.Should().BeTrue();
             store.Data.Navigation.RestoreLastPage.Should().BeTrue();
-            store.Data.Navigation.LastPage.Should().Be(ShellNavigationRoute.Home);
+            store.Data.Navigation.LastPage.Should().Be(ShellNavigationRoute.Modules);
             store.Data.Personalization.Appearance.Should().Be("System");
         }
 
@@ -134,21 +130,38 @@ namespace ASLM.Tests.Services.Internal
         }
 
         /// <summary>
-        /// Verifies an older navigation object receives the new default without losing its saved page.
+        /// Verifies that legacy profiles retain their navigation preferences and drop the retired setting on save.
         /// </summary>
-        [Fact]
-        public async Task LoadAsync_adds_home_visibility_default_to_existing_navigation()
+        [Theory]
+        [InlineData(false, "home", ShellNavigationRoute.Modules)]
+        [InlineData(true, "module::aslm-chat", "module::aslm-chat")]
+        public async Task Loads_and_saves_navigation_from_a_profile_with_home_visibility(
+            bool disableHome, string lastPage, string expectedPage)
         {
             var layout = new AslmFileSystemLayout();
-            layout.WriteAppDataJson("""
-                { "navigation": { "restoreLastPage": true, "lastPage": "module::aslm-chat" } }
+            layout.WriteAppDataJson($$"""
+                {
+                    "navigation": {
+                        "restoreLastPage": true,
+                        "sidebarExpanded": true,
+                        "disableHomePage": {{(disableHome ? "true" : "false")}},
+                        "lastPage": "{{lastPage}}"
+                    }
+                }
                 """);
             var store = new AppDataStore(TestLoggerFactory.Create<AppDataStore>());
 
             await store.LoadAsync();
 
-            store.Data.Navigation.DisableHomePage.Should().BeTrue();
-            store.Data.Navigation.GetInitialPage().Should().Be("module::aslm-chat");
+            store.Data.Navigation.RestoreLastPage.Should().BeTrue();
+            store.Data.Navigation.SidebarExpanded.Should().BeTrue();
+            store.Data.Navigation.GetInitialPage().Should().Be(expectedPage);
+            store.Data.Navigation.LastPage.Should().Be(expectedPage);
+
+            await store.SaveAsync();
+
+            var saved = await File.ReadAllTextAsync(layout.AppDataFilePath);
+            saved.Should().NotContain("disableHomePage");
         }
 
 

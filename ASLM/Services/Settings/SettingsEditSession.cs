@@ -169,11 +169,6 @@ namespace ASLM.Services.Settings
         public bool RestoreLastPage { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether the unfinished home page is disabled.
-        /// </summary>
-        public bool DisableHomePage { get; set; } = true;
-
-        /// <summary>
         /// Gets or sets the editable console preferences.
         /// </summary>
         public ConsoleBaseline Console { get; set; } = new(true, true, true);
@@ -222,11 +217,6 @@ namespace ASLM.Services.Settings
         public bool RestoreLastPageBaseline { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets the accepted home-page visibility preference.
-        /// </summary>
-        public bool DisableHomePageBaseline { get; set; } = true;
-
-        /// <summary>
         /// Gets or sets the accepted personalization baseline used by dirty-state checks.
         /// </summary>
         public AppPersonalizationConfig PersonalizationBaseline { get; set; } = new();
@@ -254,7 +244,6 @@ namespace ASLM.Services.Settings
         /// Gets whether shell navigation preferences differ from their accepted values.
         /// </summary>
         public bool HasNavigationChanges => RestoreLastPage != RestoreLastPageBaseline ||
-            DisableHomePage != DisableHomePageBaseline ||
             AslmApiPageVisible != AslmBaseline.AslmApiPageVisible;
 
         /// <summary>
@@ -285,7 +274,6 @@ namespace ASLM.Services.Settings
             PortStart = snapshot.PortStart;
             AslmApiPageVisible = snapshot.AslmApiPageVisible;
             RestoreLastPage = snapshot.RestoreLastPage;
-            DisableHomePage = snapshot.DisableHomePage;
             Console = snapshot.ConsoleBaseline;
             Update = snapshot.UpdateBaseline;
             LegalAutoAcceptUpdates = legalAutoAcceptUpdates;
@@ -313,7 +301,6 @@ namespace ASLM.Services.Settings
             UpdateBaseline = Update;
             LegalAutoAcceptBaseline = LegalAutoAcceptUpdates;
             RestoreLastPageBaseline = RestoreLastPage;
-            DisableHomePageBaseline = DisableHomePage;
         }
 
         /// <summary>
@@ -334,7 +321,6 @@ namespace ASLM.Services.Settings
             Update = UpdateBaseline;
             LegalAutoAcceptUpdates = LegalAutoAcceptBaseline;
             RestoreLastPage = RestoreLastPageBaseline;
-            DisableHomePage = DisableHomePageBaseline;
         }
 
         /// <summary>

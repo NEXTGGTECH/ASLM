@@ -164,13 +164,6 @@
 
             <!-- Bottom section: system pages -->
             <VerticalStackLayout x:Name="SystemNavigation" Grid.Row="3" Spacing="2">
-                <Button x:Name="HomeButton"
-                        Style="{StaticResource SidebarButton}"
-                        Text="Home"
-                        HeightRequest="36"
-                        HorizontalOptions="Fill"
-                        Clicked="OnNavClicked" />
-
                 <Button x:Name="ModulesButton"
                         Style="{StaticResource SidebarButton}"
                         Text="Modules"

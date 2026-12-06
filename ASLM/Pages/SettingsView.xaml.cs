@@ -476,11 +476,6 @@ namespace ASLM.Pages
         /// </summary>
         private SettingsToggle? _restoreLastPageToggle;
 
-        /// <summary>
-        /// Switch that disables the Home page.
-        /// </summary>
-        private SettingsToggle? _disableHomePageToggle;
-
 
         // Background operations
 
@@ -683,15 +678,6 @@ namespace ASLM.Pages
         }
 
         /// <summary>
-        /// Gets or replaces the home-page visibility draft stored by the session.
-        /// </summary>
-        private bool _disableHomePageDraft
-        {
-            get => _editSession.Application.DisableHomePage;
-            set => _editSession.Application.DisableHomePage = value;
-        }
-
-        /// <summary>
         /// Gets or replaces the personalization draft stored by the session.
         /// </summary>
         private AppPersonalizationConfig _personalizationDraft
@@ -799,7 +785,6 @@ namespace ASLM.Pages
             _consoleCompletedToggle = BuiltInSettingsContainer.ConsoleCompletedInput;
             _legalAutoAcceptToggle = BuiltInSettingsContainer.LegalAutoAcceptInput;
             _restoreLastPageToggle = BuiltInSettingsContainer.RestoreLastPageInput;
-            _disableHomePageToggle = BuiltInSettingsContainer.DisableHomePageInput;
 
             // Account cards.
             _aslmAccountButton = BuiltInSettingsContainer.AslmAccountAction;
@@ -851,7 +836,6 @@ namespace ASLM.Pages
             _consoleCompletedToggle.Toggled += OnAslmBuiltInToggleChanged;
             _legalAutoAcceptToggle.Toggled += OnAslmBuiltInToggleChanged;
             _restoreLastPageToggle.Toggled += OnAslmBuiltInToggleChanged;
-            _disableHomePageToggle.Toggled += OnAslmBuiltInToggleChanged;
             _checkUpdatesToggle.Toggled += OnUpdateControlChanged;
             _autoUpdatesToggle.Toggled += OnUpdateControlChanged;
             _appUpdateChannelPicker.SelectedIndexChanged += OnUpdateControlChanged;

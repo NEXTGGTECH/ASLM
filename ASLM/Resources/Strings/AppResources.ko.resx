@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>다운로드</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>홈</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>모듈</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>GitHub 요청 한도에 도달했습니다</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>디스크 {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU 없음</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>네트워크 {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>프로세스 {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>RAM {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>세션 {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>마지막 모듈 활동 {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>기록된 모듈 활동 없음</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>총 {0}개</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>수명 주기 및 콘솔 활동</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>관리 모듈</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>ASLM 트리 내 활성 자식 프로세스 {0}개</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>현재 활성 관리 자식 프로세스 없음</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>앱 프로세스 및 관리 자식 트리</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>ASLM 런타임</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>{0}에 샘플링됨</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>실시간</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>호스트 머신 부하</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>시스템</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>세부 정보</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>디스크</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>이름</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>네트</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>샘플 대기 중</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>관리 프로세스</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>활성</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>라이브 관리 프로세스가 있는 모듈</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} 연결</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 연결</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>논리 코어 {0}개</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>애플리케이션 호스트 및 관리 하위 프로세스</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>결합된 관리 프로세스 I/O</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>R {0} - W {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>GPU 카운터를 사용할 수 없음</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>설치됨</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>디스크에서 발견된 모듈</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>네트워크</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>ASLM 트리의 열린 TCP 및 UDP 엔드포인트</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Rx {0} - Tx {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>해당 없음</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>프로세스</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>ASLM이 관리하는 라이브 하위 프로세스</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>상주 {0}</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>실행 중</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>활성화로 표시된 모듈</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>세션</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>활성 콘솔 세션 {0}개</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>{0} 제작</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>설치된 모듈</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>시작 중</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>중지됨</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>중지 중</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>모듈</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>로드 중</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>홈</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>동의하고 계속</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>{0}의 다운로드 소스를 확인할 수 없습니다</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>실행 중</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>중지 중</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>모듈 상태</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>콘솔 페이지 표시</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>홈 페이지 비활성화 (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>변경 사항 버리기</value>

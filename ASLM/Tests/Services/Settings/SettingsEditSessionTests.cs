@@ -26,7 +26,6 @@ namespace ASLM.Tests.Services.Settings
                     "20000",
                     true,
                     true,
-                    true,
                     new ConsoleBaseline(true, false, true),
                     new UpdateBaseline(true, false, "release", "release")),
                 legalAutoAcceptUpdates: true);
@@ -61,7 +60,6 @@ namespace ASLM.Tests.Services.Settings
                     "20000",
                     true,
                     true,
-                    true,
                     new ConsoleBaseline(true, false, true),
                     new UpdateBaseline(true, false, "release", "release")),
                 legalAutoAcceptUpdates: true);
@@ -69,7 +67,6 @@ namespace ASLM.Tests.Services.Settings
             // Change every shared value and accept the result as the new baseline.
             draft.AslmApiPageVisible = false;
             draft.RestoreLastPage = false;
-            draft.DisableHomePage = false;
             draft.Console = new ConsoleBaseline(false, true, false);
             draft.Update = new UpdateBaseline(false, true, "pre-release", "pre-release");
             draft.LegalAutoAcceptUpdates = false;
@@ -78,7 +75,6 @@ namespace ASLM.Tests.Services.Settings
             // Change every value again and discard.
             draft.AslmApiPageVisible = true;
             draft.RestoreLastPage = true;
-            draft.DisableHomePage = true;
             draft.Console = new ConsoleBaseline(true, true, true);
             draft.Update = new UpdateBaseline(true, false, "release", "release");
             draft.LegalAutoAcceptUpdates = true;
@@ -87,7 +83,6 @@ namespace ASLM.Tests.Services.Settings
             // Assert: the accepted values, not the originally loaded ones, are restored.
             draft.AslmApiPageVisible.Should().BeFalse();
             draft.RestoreLastPage.Should().BeFalse();
-            draft.DisableHomePage.Should().BeFalse();
             draft.Console.Should().Be(new ConsoleBaseline(false, true, false));
             draft.Update.Should().Be(new UpdateBaseline(false, true, "pre-release", "pre-release"));
             draft.LegalAutoAcceptUpdates.Should().BeFalse();
@@ -109,7 +104,6 @@ namespace ASLM.Tests.Services.Settings
                     "20000",
                     true,
                     true,
-                    true,
                     new ConsoleBaseline(true, false, true),
                     new UpdateBaseline(true, false, "release", "release")),
                 legalAutoAcceptUpdates: true);
@@ -122,25 +116,6 @@ namespace ASLM.Tests.Services.Settings
             draft.HasNavigationChanges.Should().BeTrue();
             draft.HasAslmChanges.Should().BeTrue();
             draft.HasAslmRestartChanges.Should().BeFalse();
-        }
-
-        /// <summary>
-        /// Verifies Home visibility participates in draft changes and discard without requiring a restart.
-        /// </summary>
-        [Fact]
-        public void Home_page_preference_is_discardable_and_not_restart_relevant()
-        {
-            var draft = new ApplicationSettingsDraft();
-            draft.AcceptAslm();
-
-            draft.DisableHomePage = false;
-
-            draft.HasNavigationChanges.Should().BeTrue();
-            draft.HasAslmChanges.Should().BeTrue();
-            draft.HasAslmRestartChanges.Should().BeFalse();
-            draft.DiscardAslm();
-            draft.DisableHomePage.Should().BeTrue();
-            draft.HasNavigationChanges.Should().BeFalse();
         }
 
         /// <summary>

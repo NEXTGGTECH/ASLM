@@ -76,7 +76,6 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.1" />
-    <PackageReference Include="System.Management" Version="9.0.0" />
     <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
     <PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.9" />
     <InternalsVisibleTo Include="ASLM.Tests" />

@@ -694,9 +694,9 @@ namespace ASLM.Pages
             ModuleActivity.Installing => LocalizationKeys.SetupWizard_Installing,
             ModuleActivity.Updating => LocalizationKeys.Modules_Updating,
             ModuleActivity.Restarting => LocalizationKeys.Modules_Restarting,
-            ModuleActivity.Stopping => LocalizationKeys.Home_Module_Stopping,
+            ModuleActivity.Stopping => LocalizationKeys.ModuleInfo_StateStopping,
             _ when !registered => LocalizationKeys.ModuleInfo_NotInstalled,
-            _ when running => LocalizationKeys.Home_Metric_Running,
+            _ when running => LocalizationKeys.ModuleInfo_StateRunning,
             _ => LocalizationKeys.ModuleInfo_Installed
         };
 

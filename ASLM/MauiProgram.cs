@@ -125,7 +125,6 @@ namespace ASLM
             builder.Services.AddTransient<LegalAcceptanceView>();
 
             // Content view registrations: transient views hosted inside the application shell
-            builder.Services.AddTransient<HomeView>();
             builder.Services.AddTransient<ConsolesView>();
             builder.Services.AddTransient<ModulesView>();
             builder.Services.AddTransient<AslmApiView>();

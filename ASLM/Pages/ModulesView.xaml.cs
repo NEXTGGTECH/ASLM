@@ -229,23 +229,6 @@ namespace ASLM.Pages
             SyncModuleCards(modules, installer, runner);
         }
 
-        /// <summary>
-        /// Scrolls the card of the module with the given source path into view; does nothing when it is not listed.
-        /// </summary>
-        internal void FocusModule(string sourcePath)
-        {
-            Dispatcher.Dispatch(() =>
-            {
-                var card = ModuleCards.Children.OfType<View>().FirstOrDefault(candidate =>
-                    candidate.BindingContext is ModuleViewModel module &&
-                    string.Equals(module.SourcePath, sourcePath, StringComparison.OrdinalIgnoreCase));
-                if (card != null)
-                {
-                    _ = DashboardScroll.ScrollToAsync(card, ScrollToPosition.MakeVisible, animated: true);
-                }
-            });
-        }
-
 
         // Module population
 
