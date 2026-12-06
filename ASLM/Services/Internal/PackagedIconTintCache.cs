@@ -147,7 +147,7 @@ namespace ASLM.Services.Internal
             using var paint = new SKPaint { IsAntialias = true };
             paint.ColorFilter = SKColorFilter.CreateBlendMode(skTint, blendMode);
             canvas.Clear(SKColors.Transparent);
-            canvas.DrawBitmap(sk, 0, 0, paint);
+            canvas.DrawBitmap(sk, 0, 0, SKSamplingOptions.Default, paint);
 
             // Encode once; every stream the image source opens afterwards reads the same bytes.
             using var image = SKImage.FromBitmap(painted);

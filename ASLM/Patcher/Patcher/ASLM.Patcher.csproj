@@ -35,7 +35,7 @@
 	<ItemGroup>
 		<MauiIcon Include="..\..\Resources\AppIcon\appicon.svg" ForegroundFile="..\..\Resources\AppIcon\appiconfg.svg" Color="#17171a" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
 	</ItemGroup>
 
 	<!-- The patcher keeps the entry in the installed applications current after self-updates. -->

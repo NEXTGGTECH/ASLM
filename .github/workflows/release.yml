@@ -518,7 +518,7 @@ jobs:
           set -euo pipefail
           # Resizetizer uses Skia to generate icons; GTK/WebKit are runtime dependencies, not build workloads.
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y libfontconfig1 libfreetype6
+          sudo apt-get install --no-install-recommends -y clang zlib1g-dev libfontconfig1 libfreetype6
 
       - name: Verify Linux installer policy
         if: runner.os == 'Linux'

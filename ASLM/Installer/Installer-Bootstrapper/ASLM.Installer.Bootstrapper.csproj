@@ -9,15 +9,18 @@
 		<AssemblyName>ASLM-Installer</AssemblyName>
 		<RootNamespace>ASLM.Installer.Bootstrapper</RootNamespace>
 		<SelfContained>true</SelfContained>
-		<PublishSingleFile>true</PublishSingleFile>
-		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-		<UseWindowsForms>true</UseWindowsForms>
+		<PublishAot Condition="'$(Configuration)' == 'Release'">true</PublishAot>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<Version>0.11.9.5</Version>
 		<FileVersion>0.11.9.5</FileVersion>
 		<InformationalVersion>0.11.9.5</InformationalVersion>
 		<DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(PublishAot)' != 'true'">
+		<PublishSingleFile>true</PublishSingleFile>
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
 	</PropertyGroup>
 
 	<Import Project="..\..\..\ASLM.Build.props" />
@@ -111,7 +114,14 @@
 		<Error Condition="!Exists('Resources\aslm-payload.zip')" Text="aslm-payload.zip was not found. Build ASLM/Installer/Installer-Bootstrapper so MSBuild can pack the ASLM payload before embedding it." />
 	</Target>
 
-	<Target Name="CopyBootstrapperExecutableToBuild" AfterTargets="Publish" Condition="'$(ASLMSkipBootstrapperFinalCopy)' != 'true'">
+	<!-- The AOT SDK replaces the managed apphost after Publish. Copy the executable only after that replacement. -->
+	<PropertyGroup>
+		<ASLMBootstrapperCopyAfterTarget>Publish</ASLMBootstrapperCopyAfterTarget>
+		<ASLMBootstrapperCopyAfterTarget Condition="'$(PublishAot)' == 'true'">CopyNativeBinary</ASLMBootstrapperCopyAfterTarget>
+	</PropertyGroup>
+
+	<Target Name="CopyBootstrapperExecutableToBuild" AfterTargets="$(ASLMBootstrapperCopyAfterTarget)"
+	        Condition="'$(ASLMSkipBootstrapperFinalCopy)' != 'true'">
 		<MakeDir Directories="$(ASLMRepoRoot)Build\$(Configuration)" />
 		<Copy SourceFiles="$(PublishDir)$(AssemblyName).exe"
 		      DestinationFiles="$(ASLMBootstrapperFinalFile)"

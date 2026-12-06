@@ -7,6 +7,8 @@
 		<Platforms>x64;ARM64</Platforms>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
+		<PublishAot Condition="'$(Configuration)' == 'Release'">true</PublishAot>
+		<CopyOutputSymbolsToPublishDirectory Condition="'$(PublishAot)' == 'true'">false</CopyOutputSymbolsToPublishDirectory>
     
 		<AssemblyName>ASLM</AssemblyName>
 		<Version>0.11.9.5</Version>
@@ -32,6 +34,9 @@
 
 	<PropertyGroup Condition="'$(SelfContained)' == 'true'">
 		<OutputPath>$(MSBuildProjectDirectory)\obj\$(Configuration)\launcher-sc-build\</OutputPath>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(SelfContained)' == 'true' and '$(PublishAot)' != 'true'">
 		<PublishSingleFile>true</PublishSingleFile>
 		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
