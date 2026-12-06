@@ -350,7 +350,7 @@ namespace ASLM.Pages
         }
 
         /// <summary>
-        /// Dismisses one notification from its row action (Border + TapGestureRecognizer pattern from HomeView).
+        /// Dismisses one notification from its row action.
         /// </summary>
         private void OnDismissClicked(object? sender, EventArgs e)
         {

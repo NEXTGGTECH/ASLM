@@ -13,8 +13,7 @@
     },
     "navigation": {
         "restoreLastPage": true,
-        "disableHomePage": true,
-        "lastPage": "home"
+        "lastPage": "modules"
     },
     "consoles": {
         "sidebarVisible": true,

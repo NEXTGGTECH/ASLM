@@ -120,7 +120,6 @@ namespace ASLM.Tests.Services.Settings
             store.Data.User.Name = "Tester";
             store.Data.Ports.ModulesStart = 21000;
             store.Data.Navigation.RestoreLastPage = false;
-            store.Data.Navigation.DisableHomePage = false;
             store.Data.Api.SidebarVisible = false;
 
             var draft = SettingsService.BuildAslmDraftSnapshot(store);
@@ -129,7 +128,6 @@ namespace ASLM.Tests.Services.Settings
             draft.PortStart.Should().Be("21000");
             draft.AslmApiPageVisible.Should().BeFalse();
             draft.RestoreLastPage.Should().BeFalse();
-            draft.DisableHomePage.Should().BeFalse();
         }
 
         /// <summary>
@@ -154,7 +152,6 @@ namespace ASLM.Tests.Services.Settings
                 console,
                 updates,
                 restoreLastPage: false,
-                disableHomePage: false,
                 aslmApiPageVisible: false,
                 legalAutoAcceptUpdates: true);
 
@@ -168,16 +165,6 @@ namespace ASLM.Tests.Services.Settings
             store.Data.Consoles.ShowCompletedProcesses.Should().BeTrue();
             store.Data.Updates.AutoCheckPeriodHours.Should().Be(1);
             store.Data.Navigation.RestoreLastPage.Should().BeFalse();
-            store.Data.Navigation.DisableHomePage.Should().BeFalse();
-        }
-
-        /// <summary>
-        /// Verifies that the default built-in drafts have the home page disabled.
-        /// </summary>
-        [Fact]
-        public void Default_aslm_drafts_disable_the_home_page()
-        {
-            SettingsService.BuildDefaultAslmDrafts().DisableHomePage.Should().BeTrue();
         }
 
         /// <summary>

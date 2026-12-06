@@ -1,5 +1,6 @@
 // Copyright NEXTGGTECH. Apache License 2.0.
 
+using ASLM.Services.Modules;
 using Foundation;
 
 namespace ASLM
@@ -8,10 +9,8 @@ namespace ASLM
     /// Seeds the per-user ASLM data root from the templates bundled under <c>Resources/seed</c>.
     /// </summary>
     /// <remarks>
-    /// On Windows the installer payload ships Data/, Engines/, Models/, and Modules/ next to the app.
-    /// On macOS the .app bundle is the only artifact, so the first run copies the same template files
-    /// into <see cref="AppRoot.Directory"/>. Existing files are never overwritten - engine and module
-    /// state persisted by the user survives app updates.
+    /// The macOS application bundle carries the same catalogs as the Windows payload. Startup copies missing
+    /// templates into <see cref="AppRoot.Directory"/> so existing engine and module state survives app updates.
     /// </remarks>
     public static class MacAppDataSeeder
     {
@@ -25,7 +24,7 @@ namespace ASLM
         /// <summary>
         /// Top-level data folders that always exist in the data root, even when the bundle has no template for them.
         /// </summary>
-        private static readonly string[] RootFolders = ["Data", "Engines", "Models", "Modules"];
+        private static readonly string[] RootFolders = ["Data", "Engines", "Models", ModuleSeedImporter.ModulesFolderName];
 
 
         // Seeding
@@ -56,16 +55,31 @@ namespace ASLM
                 return;
             }
 
-            // Mirror the seed tree into the data root, skipping files that already exist so user state survives updates.
-            foreach (var sourceFile in Directory.EnumerateFiles(seedDir, "*", SearchOption.AllDirectories))
+            // Module folders are imported together by id. Other templates retain their file-by-file seeding.
+            foreach (var directory in Directory.EnumerateDirectories(seedDir))
             {
-                var relativePath = Path.GetRelativePath(seedDir, sourceFile);
-                var targetFile = Path.Combine(rootDir, relativePath);
-
-                if (File.Exists(targetFile))
+                if (Path.GetFileName(directory) == ModuleSeedImporter.ModulesFolderName)
                 {
+                    ModuleSeedImporter.SeedProfile(directory, rootDir, Console.Error.WriteLine);
                     continue;
                 }
+
+                CopyMissingFiles(directory, seedDir, rootDir);
+            }
+
+            CopyMissingFiles(seedDir, seedDir, rootDir, SearchOption.TopDirectoryOnly);
+        }
+
+        /// <summary>
+        /// Mirrors template files into the profile while preserving every existing destination file.
+        /// </summary>
+        private static void CopyMissingFiles(
+            string sourceDirectory, string seedRoot, string profileRoot, SearchOption search = SearchOption.AllDirectories)
+        {
+            foreach (var sourceFile in Directory.EnumerateFiles(sourceDirectory, "*", search))
+            {
+                var targetFile = Path.Combine(profileRoot, Path.GetRelativePath(seedRoot, sourceFile));
+                if (File.Exists(targetFile)) continue;
 
                 Directory.CreateDirectory(Path.GetDirectoryName(targetFile)!);
                 File.Copy(sourceFile, targetFile);

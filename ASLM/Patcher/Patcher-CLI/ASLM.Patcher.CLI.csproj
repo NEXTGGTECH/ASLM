@@ -10,9 +10,9 @@
 		<!-- Headless patcher helper shipped inside the macOS bundle (Contents/Helpers). -->
 		<AssemblyName>aslm-patcher</AssemblyName>
 		<InvariantGlobalization>true</InvariantGlobalization>
-		<Version>0.11.8.4</Version>
-		<FileVersion>0.11.8.4</FileVersion>
-		<InformationalVersion>0.11.8.4</InformationalVersion>
+		<Version>0.11.9.5</Version>
+		<FileVersion>0.11.9.5</FileVersion>
+		<InformationalVersion>0.11.9.5</InformationalVersion>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(SelfContained)' == 'true'">
@@ -24,6 +24,8 @@
 	<ItemGroup>
 		<Compile Include="..\Patcher\Program.cs" Link="PatcherRunner.cs" />
 		<Compile Include="..\..\Installer\Shared\AppRegistration.cs" Link="Shared\AppRegistration.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleManifestDiscovery.cs" Link="Shared\ModuleManifestDiscovery.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleSeedImporter.cs" Link="Shared\ModuleSeedImporter.cs" />
 		<InternalsVisibleTo Include="ASLM.Patcher.Tests" />
 	</ItemGroup>
 

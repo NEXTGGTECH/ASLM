@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>Unduhan</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>Beranda</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>Modul</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>Batas permintaan GitHub tercapai</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>Disk {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU t/t</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>Net {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>Proses {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>RAM {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>Sesi {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>Aktivitas modul terakhir {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>Belum ada aktivitas modul yang tercatat</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>{0} modul</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>Siklus hidup dan aktivitas konsol</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>Modul Terkelola</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>{0} proses turunan aktif di pohon ASLM</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>Tidak ada proses turunan terkelola yang aktif saat ini</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>Proses aplikasi dan pohon turunan terkelola</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>Runtime ASLM</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>Disampel pada {0}</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>Aktif</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>Beban mesin host</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>Sistem</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>Detail</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>Penyimpanan</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>Nama</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>Jaringan</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>Menunggu sampel</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>Proses Terkelola</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>Aktif</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>Modul dengan proses terkelola yang aktif</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} kon.</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 kon.</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} inti logis</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>Host aplikasi dan subproses terkelola</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>I/O proses terkelola gabungan</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>B {0} - T {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>Penghitung GPU tidak tersedia</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>Terpasang</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>Modul yang ditemukan di disk</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>Jaringan</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>Titik akhir TCP dan UDP terbuka di pohon ASLM</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Rx {0} - Tx {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>t/a</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>Proses</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>Subproses aktif yang dikelola ASLM</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} residen</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>Berjalan</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>Modul yang ditandai diaktifkan</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>Sesi</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} sesi konsol aktif</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>oleh {0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>Modul terpasang</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>Meluncurkan</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>Dihentikan</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>Menghentikan</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>Modul</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>Memuat</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>Beranda</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>Terima dan lanjutkan</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>Sumber unduhan untuk {0} tidak dapat ditentukan</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>Berjalan</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>Menghentikan</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>Status modul</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>Tampilkan halaman Konsol</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>Nonaktifkan halaman beranda (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>Buang Perubahan</value>

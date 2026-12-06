@@ -1,27 +1,155 @@
 <Project>
 
-	<!-- Shared per-project test hook. Each project that owns a test suite sets ASLMTestProject
-	     (the test csproj path, relative to the owning project) and imports this file, so building
-	     that project runs only its own suite and building the solution runs every suite once.
-	     SkipUnitTestsOnBuild is threaded through nested and referenced builds to break recursion. -->
+	<!-- The suite project owns the result shared by component builds and Visual Studio test project builds. -->
 	<PropertyGroup>
 		<SkipUnitTestsOnBuild Condition="'$(SkipUnitTestsOnBuild)' == ''">false</SkipUnitTestsOnBuild>
+		<_AslmTestTargetsFile>$(MSBuildThisFileFullPath)</_AslmTestTargetsFile>
+		<_AslmTestSdkConfig>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'global.json'))</_AslmTestSdkConfig>
+		<_AslmTestHostRid Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</_AslmTestHostRid>
+		<_AslmTestHostRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_AslmTestHostRid>
+		<_AslmTestResult>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'aslm-tests', '$(Configuration)', '$(Platform)', '$(TargetFramework)', '$(_AslmTestHostRid).passed'))</_AslmTestResult>
+		<_AslmTestOutputProperties>RuntimeIdentifier;RuntimeIdentifiers;OutputPath;OutDir;IntermediateOutputPath;CurrentSolutionConfigurationContents</_AslmTestOutputProperties>
 	</PropertyGroup>
+
+	<UsingTask TaskName="GetAslmTestFingerprint"
+	           TaskFactory="RoslynCodeTaskFactory"
+	           AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<Inputs ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+			<BuildSettings ParameterType="System.String" Required="true" />
+			<Fingerprint ParameterType="System.String" Output="true" />
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System" />
+			<Using Namespace="System.IO" />
+			<Using Namespace="System.Linq" />
+			<Using Namespace="System.Security.Cryptography" />
+			<Using Namespace="System.Text" />
+			<Code Type="Fragment" Language="cs"><![CDATA[
+var manifest = new StringBuilder(BuildSettings);
+var paths = Inputs.Select(item => item.ItemSpec)
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase);
+using (var sha256 = SHA256.Create())
+{
+    // Include each path so removing or renaming an input also invalidates the previous result.
+    foreach (var path in paths)
+    {
+        manifest.Append('\n').Append(path).Append('|');
+        if (File.Exists(path))
+        {
+            using (var stream = File.OpenRead(path))
+            {
+                manifest.Append(Convert.ToBase64String(sha256.ComputeHash(stream)));
+            }
+        }
+    }
+
+    Fingerprint = Convert.ToBase64String(sha256.ComputeHash(Encoding.UTF8.GetBytes(manifest.ToString())));
+}
+]]></Code>
+		</Task>
+	</UsingTask>
+
+	<Target Name="CollectAslmTestProjectInputs" Returns="@(_AslmTestProjectInput)">
+		<ItemGroup>
+			<_AslmTestProjectInput Include="$(MSBuildProjectFullPath);$(_AslmTestTargetsFile);$(_AslmTestSdkConfig)" />
+			<_AslmTestProjectInput Include="@(Compile->'%(FullPath)');@(MauiXaml->'%(FullPath)');@(EmbeddedResource->'%(FullPath)');@(MauiImage->'%(FullPath)');@(MauiIcon->'%(FullPath)');@(MauiSplashScreen->'%(FullPath)');@(MauiFont->'%(FullPath)');@(MauiAsset->'%(FullPath)');@(ASLMTestSource->'%(FullPath)')"
+			                       Exclude="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))**;$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'))**;$(ASLMLegalOutputFile)" />
+			<_AslmTestProjectInput Remove="$(NuGetPackageRoot)**" Condition="'$(NuGetPackageRoot)' != ''" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="CollectAslmSuiteInputs" DependsOnTargets="CollectAslmTestProjectInputs"
+	        Returns="@(_AslmSuiteInput);@(_AslmSuiteOutput)">
+		<ItemGroup>
+			<_AslmTestInputProject Include="@(ASLMTestDependency);@(ProjectReference)">
+				<AslmInputRemoveProperties>$(_AslmTestOutputProperties);Platform;TargetFramework;SelfContained</AslmInputRemoveProperties>
+			</_AslmTestInputProject>
+			<_AslmTestInputProject Update="@(_AslmTestInputProject)" Condition="'%(_AslmTestInputProject.AslmInputProperties)' != ''">
+				<AslmInputRemoveProperties>$(_AslmTestOutputProperties)</AslmInputRemoveProperties>
+			</_AslmTestInputProject>
+		</ItemGroup>
+		<MSBuild Projects="@(_AslmTestInputProject)"
+		         Targets="CollectAslmTestProjectInputs"
+		         Properties="%(_AslmTestInputProject.AslmInputProperties)"
+		         RemoveProperties="%(_AslmTestInputProject.AslmInputRemoveProperties)">
+			<Output TaskParameter="TargetOutputs" ItemName="_AslmDependencyInput" />
+		</MSBuild>
+		<ItemGroup>
+			<_AslmSuiteInput Include="@(_AslmTestProjectInput);@(_AslmDependencyInput)" />
+			<_AslmSuiteOutput Include="$(_AslmTestResult)" AslmSuiteOutput="true" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="RegisterAslmTestBuildInputs"
+	        BeforeTargets="CollectUpToDateCheckInputDesignTime;CollectUpToDateCheckOutputDesignTime"
+	        Condition="'$(SkipUnitTestsOnBuild)' != 'true'
+	                 and $([MSBuild]::IsOSPlatform('windows'))
+	                 and ('$(TargetFrameworks)' == '' or '$(TargetFramework)' != '')
+	                 and '$(SelfContained)' != 'true'
+	                 and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == '$(NETCoreSdkPortableRuntimeIdentifier)')">
+		<MSBuild Projects="$(ASLMTestProject)" Targets="CollectAslmSuiteInputs"
+		         Condition="'$(ASLMTestProject)' != '' and Exists('$(ASLMTestProject)')"
+		         Properties="Platform=AnyCPU" RemoveProperties="$(_AslmTestOutputProperties);TargetFramework;SelfContained">
+			<Output TaskParameter="TargetOutputs" ItemName="_AslmUpToDateItem" />
+		</MSBuild>
+		<CallTarget Targets="CollectAslmSuiteInputs" Condition="'$(IsTestProject)' == 'true'">
+			<Output TaskParameter="TargetOutputs" ItemName="_AslmUpToDateItem" />
+		</CallTarget>
+		<ItemGroup>
+			<UpToDateCheckInput Include="@(_AslmUpToDateItem->WithMetadataValue('AslmSuiteOutput', '')->Distinct())" Set="ASLMTests" />
+			<UpToDateCheckOutput Include="@(_AslmUpToDateItem->WithMetadataValue('AslmSuiteOutput', 'true'))" Set="ASLMTests" />
+		</ItemGroup>
+	</Target>
 
 	<Target Name="RunAslmProjectTestsAfterBuild"
 	        AfterTargets="Build"
 	        Condition="'$(ASLMTestProject)' != ''
 	                 and '$(SkipUnitTestsOnBuild)' != 'true'
+	                 and '$(DesignTimeBuild)' != 'true'
 	                 and $([MSBuild]::IsOSPlatform('windows'))
 	                 and Exists('$(ASLMTestProject)')
 	                 and ('$(TargetFrameworks)' == '' or '$(TargetFramework)' != '')
 	                 and '$(SelfContained)' != 'true'
 	                 and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == '$(NETCoreSdkPortableRuntimeIdentifier)')">
-		<Message Importance="high" Text="Running $(MSBuildProjectName) tests ($(Configuration))..." />
-		<!-- Keep the implicit restore: cold checkouts may not have the test project restored yet. -->
-		<Exec Command="dotnet test &quot;$(ASLMTestProject)&quot; -c $(Configuration) -v minimal /p:SkipUnitTestsOnBuild=true"
+		<MSBuild Projects="$(ASLMTestProject)" Targets="RunAslmSuiteIfChanged"
+		         Properties="Platform=AnyCPU;ASLMRunTestsFromOwner=true"
+		         RemoveProperties="$(_AslmTestOutputProperties);TargetFramework;SelfContained" />
+	</Target>
+
+	<Target Name="RunAslmSuiteIfChanged"
+	        AfterTargets="Build"
+	        DependsOnTargets="CollectAslmSuiteInputs"
+	        Condition="'$(IsTestProject)' == 'true'
+	                 and ('$(ASLMRunTestsFromOwner)' == 'true' or '$(BuildingInsideVisualStudio)' == 'true')
+	                 and '$(DesignTimeBuild)' != 'true'
+	                 and '$(SkipUnitTestsOnBuild)' != 'true'
+	                 and $([MSBuild]::IsOSPlatform('windows'))">
+		<GetAslmTestFingerprint Inputs="@(_AslmSuiteInput)"
+		                        BuildSettings="$(NETCoreSdkVersion)|$(Configuration)|$(TargetFramework)|$(Platform)|$(_AslmTestHostRid)|$(ASLMBuildPatcherCli)">
+			<Output TaskParameter="Fingerprint" PropertyName="_AslmCurrentFingerprint" />
+		</GetAslmTestFingerprint>
+		<ReadLinesFromFile File="$(_AslmTestResult)" Condition="Exists('$(_AslmTestResult)')">
+			<Output TaskParameter="Lines" ItemName="_AslmLastFingerprint" />
+		</ReadLinesFromFile>
+		<PropertyGroup>
+			<_AslmTestsChanged Condition="'@(_AslmLastFingerprint)' != '$(_AslmCurrentFingerprint)'">true</_AslmTestsChanged>
+			<!-- A Visual Studio build of the suite has already assembled its runtime layout. -->
+			<_AslmTestCommand Condition="'$(ASLMRunTestsFromOwner)' != 'true'">dotnet vstest &quot;$(TargetPath)&quot;</_AslmTestCommand>
+			<_AslmTestCommand Condition="'$(ASLMRunTestsFromOwner)' == 'true'">dotnet test &quot;$(MSBuildProjectFullPath)&quot; -c $(Configuration) -v minimal -p:SkipUnitTestsOnBuild=true</_AslmTestCommand>
+		</PropertyGroup>
+		<Message Importance="normal" Condition="'$(_AslmTestsChanged)' != 'true'"
+		         Text="Skipping $(MSBuildProjectName) ($(Configuration)): test inputs are unchanged." />
+		<Touch Files="$(_AslmTestResult)" Condition="'$(_AslmTestsChanged)' != 'true'" />
+		<Delete Files="$(_AslmTestResult)" Condition="'$(_AslmTestsChanged)' == 'true'" />
+		<Message Importance="high" Condition="'$(_AslmTestsChanged)' == 'true'"
+		         Text="Running $(MSBuildProjectName) ($(Configuration)): test inputs changed or have no successful run." />
+		<Exec Command="$(_AslmTestCommand)" Condition="'$(_AslmTestsChanged)' == 'true'"
 		      WorkingDirectory="$(MSBuildProjectDirectory)"
 		      EnvironmentVariables="DOTNET_CLI_UI_LANGUAGE=en" />
+		<WriteLinesToFile File="$(_AslmTestResult)" Lines="$(_AslmCurrentFingerprint)" Overwrite="true"
+		                  Condition="'$(_AslmTestsChanged)' == 'true'" />
 	</Target>
 
 </Project>

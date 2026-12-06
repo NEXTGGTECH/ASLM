@@ -150,7 +150,7 @@ namespace ASLM.Models
         // Persisted settings
 
         /// <summary>
-        /// Restores the last stable page instead of always opening the home dashboard.
+        /// Restores the last stable page on startup when available, otherwise opens Modules.
         /// </summary>
         [JsonPropertyName("restoreLastPage")]
         public bool RestoreLastPage { get; set; } = true;
@@ -162,31 +162,24 @@ namespace ASLM.Models
         public bool SidebarExpanded { get; set; }
 
         /// <summary>
-        /// Hides the unfinished home dashboard and uses Modules as the default page.
-        /// </summary>
-        [JsonPropertyName("disableHomePage")]
-        public bool DisableHomePage { get; set; } = true;
-
-        /// <summary>
         /// Uses a stable shell route rather than a transient local module URL.
         /// </summary>
         [JsonPropertyName("lastPage")]
-        public string LastPage { get; set; } = ShellNavigationRoute.Home;
+        public string LastPage { get; set; } = ShellNavigationRoute.Modules;
 
 
         // Startup route
 
         /// <summary>
-        /// Resolves the startup route without restoring a disabled home page.
+        /// Returns the remembered route when restoration is enabled, otherwise the modules route.
         /// </summary>
         public string GetInitialPage()
         {
-            var route = RestoreLastPage ? ShellNavigationRoute.Normalize(LastPage) : ShellNavigationRoute.Home;
-            return DisableHomePage && route == ShellNavigationRoute.Home ? ShellNavigationRoute.Modules : route;
+            return RestoreLastPage ? ShellNavigationRoute.Normalize(LastPage) : ShellNavigationRoute.Modules;
         }
 
         /// <summary>
-        /// Replaces missing or unsupported routes with the home dashboard.
+        /// Replaces missing or unsupported routes with the modules route.
         /// </summary>
         public void Normalize()
         {

@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>Téléchargements</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>Accueil</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>Modules</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>Limite de requêtes GitHub atteinte</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>Disque {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU n/d</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>Réseau {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>Processus {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>RAM {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>Sess. {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>Dernière activité de module {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>Aucune activité de module enregistrée pour le moment</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>{0} au total</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>Cycle de vie et activité des consoles</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>Modules gérés</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>{0} processus enfants actifs dans l'arborescence ASLM</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>Aucun processus enfant géré n'est actuellement actif</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>Processus de l'application et arborescence enfants gérée</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>Runtime ASLM</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>Échantillonné à {0}</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>En direct</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>Charge de la machine hôte</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>Système</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>Détails</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>Disque</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>Nom</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>Réseau</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>En attente d'échantillon</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>Processus gérés</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>Actifs</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>Modules avec processus gérés actifs</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} con.</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 con.</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} cœurs logiques</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>Hôte d'application et sous-processus gérés</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>E/S combinées des processus gérés</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>L {0} - É {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>Compteurs GPU indisponibles</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>Installés</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>Modules détectés sur le disque</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>Réseau</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>Points de terminaison TCP et UDP ouverts dans l'arborescence ASLM</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Rx {0} - Tx {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>n/d</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>Processus</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>Sous-processus actifs gérés par ASLM</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} résident</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>En cours d'exécution</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>Modules marqués comme activés</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>Sessions</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} sessions de console actives</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>par {0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>Module installé</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>Démarrage</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>Arrêté</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>Arrêt en cours</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>Modules</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>Chargement</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>Accueil</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>Accepter et continuer</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>Impossible de déterminer une source de téléchargement pour {0}</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>En cours d'exécution</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>Arrêt en cours</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>État du module</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>Afficher la page Consoles</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>Désactiver la page d’accueil (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>Abandonner les modifications</value>

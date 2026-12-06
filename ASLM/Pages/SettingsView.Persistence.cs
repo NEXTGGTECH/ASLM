@@ -326,7 +326,6 @@ namespace ASLM.Pages
                     _aslmApiPageVisibleDraft = defaults.AslmApiPageVisible;
                     _consoleDraft = defaults.ConsoleDefaults;
                     _restoreLastPageDraft = defaults.RestoreLastPage;
-                    _disableHomePageDraft = defaults.DisableHomePage;
                     _legalAutoAcceptDraft = defaults.LegalAutoAcceptUpdates;
                     PortErrorLabel.IsVisible = false;
                     ApplyAslmDraftsToControls();
@@ -527,7 +526,6 @@ namespace ASLM.Pages
                     _consoleDraft,
                     nextSettings,
                     _restoreLastPageDraft,
-                    _disableHomePageDraft,
                     _aslmApiPageVisibleDraft,
                     _legalAutoAcceptDraft);
                 if (!string.Equals(previousUpdateChannel, _appData.Data.Updates.AppChannel, StringComparison.OrdinalIgnoreCase))

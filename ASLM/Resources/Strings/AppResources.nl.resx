@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>Downloads</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>Start</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>Modules</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>GitHub-verzoeklimiet bereikt</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>Schijf {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU n.v.t.</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>Net {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>Processen {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>RAM {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>Sessie {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>Laatste moduleactiviteit {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>Nog geen moduleactiviteit geregistreerd</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>{0} totaal</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>Levenscyclus en consoleactiviteit</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>Beheerde modules</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>{0} actieve subprocessen in de ASLM-boom</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>Er zijn momenteel geen beheerde subprocessen actief</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>App-proces en beheerde subprocessboom</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>ASLM-runtime</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>Laatst gemeten om {0}</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>Live</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>Belasting van de hostmachine</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>Systeem</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>Details</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>Schijf</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>Naam</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>Net</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>Wachten op meting</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>Beheerde processen</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>Actief</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>Modules met actieve beheerde processen</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} verb.</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 verb.</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} logische kernen</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>Applicatiehost en beheerde subprocessen</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>Gecombineerde I/O van beheerde processen</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>L {0} - S {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>GPU-tellers niet beschikbaar</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>Geïnstalleerd</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>Modules gevonden op schijf</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>Netwerk</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>Open TCP- en UDP-eindpunten in de ASLM-boom</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Ontv. {0} - Verz. {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>n.v.t.</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>Processen</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>Actieve subprocessen beheerd door ASLM</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} in geheugen</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>Ingeschakeld</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>Modules gemarkeerd als ingeschakeld</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>Sessies</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} actieve consolesessies</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>door {0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>Geïnstalleerde module</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>Starten</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>Gestopt</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>Stoppen</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>Modules</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>Laden</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>Start</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>Accepteren en doorgaan</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>Er kon geen downloadbron voor {0} worden bepaald</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>Ingeschakeld</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>Stoppen</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>Modulestatus</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>Pagina Consoles weergeven</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>Startpagina uitschakelen (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>Wijzigingen verwerpen</value>

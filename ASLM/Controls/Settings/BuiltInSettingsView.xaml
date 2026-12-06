@@ -24,11 +24,6 @@
                                 <settings:SettingsToggle x:Name="RestoreLastPageToggle" />
                             </settings:SettingsRowView.TrailingContent>
                         </settings:SettingsRowView>
-                        <settings:SettingsRowView x:Name="DisableHomePageRow">
-                            <settings:SettingsRowView.TrailingContent>
-                                <settings:SettingsToggle x:Name="DisableHomePageToggle" />
-                            </settings:SettingsRowView.TrailingContent>
-                        </settings:SettingsRowView>
                     </VerticalStackLayout>
                 </settings:SettingsSectionView.SectionContent>
             </settings:SettingsSectionView>

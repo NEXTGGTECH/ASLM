@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>Tải xuống</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>Trang chủ</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>Mô-đun</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>Đã đạt giới hạn yêu cầu GitHub</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>Đĩa {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU k/c</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>Mạng {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>Tiến trình {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>RAM {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>Phiên {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>Hoạt động mô-đun gần nhất {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>Chưa ghi nhận hoạt động mô-đun</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>{0} tổng</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>Vòng đời và hoạt động bảng điều khiển</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>Mô-đun được quản lý</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>{0} tiến trình con đang chạy trong cây ASLM</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>Hiện không có tiến trình con được quản lý</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>Tiến trình ứng dụng và cây tiến trình con được quản lý</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>Thời gian chạy ASLM</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>Lấy mẫu lúc {0}</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>Trực tiếp</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>Tải máy chủ</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>Hệ thống</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>Chi tiết</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>Đĩa</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>Tên</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>Mạng</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>Đang chờ mẫu</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>Tiến trình được quản lý</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>Đang hoạt động</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>Mô-đun có tiến trình con đang chạy</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} kết nối</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 kết nối</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} lõi logic</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>Máy chủ ứng dụng và tiến trình con được quản lý</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>Tổng I/O tiến trình được quản lý</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>Đ {0} - G {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>Bộ đếm GPU không khả dụng</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>Đã cài</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>Mô-đun phát hiện trên đĩa</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>Mạng</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>Điểm cuối TCP và UDP mở trong cây ASLM</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>Nhận {0} - Gửi {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>không có</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>Tiến trình</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>Tiến trình con đang chạy do ASLM quản lý</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} cư trú</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>Đang chạy</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>Mô-đun được đánh dấu bật</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>Phiên</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} phiên bảng điều khiển đang hoạt động</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>bởi {0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>Mô-đun đã cài</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>Đang khởi chạy</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>Đã dừng</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>Đang dừng</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>Mô-đun</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>Đang tải</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>Trang chủ</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>Chấp nhận và tiếp tục</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>Không thể xác định nguồn tải xuống cho {0}</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>Đang chạy</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>Đang dừng</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>Trạng thái mô-đun</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>Hiển thị trang Bảng điều khiển</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>Tắt trang chủ (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>Bỏ thay đổi</value>

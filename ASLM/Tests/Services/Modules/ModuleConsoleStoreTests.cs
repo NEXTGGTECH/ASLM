@@ -97,8 +97,8 @@ namespace ASLM.Tests.Services.Modules
         {
             ASLM.Pages.ModuleInfo.ResolveStateKey(false, false, null).Should().Be(LocalizationKeys.ModuleInfo_NotInstalled);
             ASLM.Pages.ModuleInfo.ResolveStateKey(true, false, null).Should().Be(LocalizationKeys.ModuleInfo_Installed);
-            ASLM.Pages.ModuleInfo.ResolveStateKey(true, true, null).Should().Be(LocalizationKeys.Home_Metric_Running);
-            ASLM.Pages.ModuleInfo.ResolveStateKey(true, true, ModuleActivity.Stopping).Should().Be(LocalizationKeys.Home_Module_Stopping);
+            ASLM.Pages.ModuleInfo.ResolveStateKey(true, true, null).Should().Be(LocalizationKeys.ModuleInfo_StateRunning);
+            ASLM.Pages.ModuleInfo.ResolveStateKey(true, true, ModuleActivity.Stopping).Should().Be(LocalizationKeys.ModuleInfo_StateStopping);
             ASLM.Pages.ModuleInfo.ResolveStateKey(true, false, ModuleActivity.Restarting).Should().Be(LocalizationKeys.Modules_Restarting);
             ASLM.Pages.ModuleInfo.ResolveStateKey(true, true, ModuleActivity.Updating).Should().Be(LocalizationKeys.Modules_Updating);
             ASLM.Pages.ModuleInfo.ResolveStateKey(false, false, ModuleActivity.Installing).Should().Be(LocalizationKeys.SetupWizard_Installing);

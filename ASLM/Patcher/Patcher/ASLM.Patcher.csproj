@@ -12,8 +12,8 @@
 		<AssemblyName>ASLM Patcher</AssemblyName>
 		<ApplicationTitle>ASLM Patcher</ApplicationTitle>
 		<ApplicationId>com.nextggtech.aslm.patcher</ApplicationId>
-		<ApplicationDisplayVersion>0.11.8</ApplicationDisplayVersion>
-		<ApplicationVersion>4</ApplicationVersion>
+		<ApplicationDisplayVersion>0.11.9</ApplicationDisplayVersion>
+		<ApplicationVersion>5</ApplicationVersion>
 		<WindowsPackageType>None</WindowsPackageType>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
@@ -41,6 +41,8 @@
 	<!-- The patcher keeps the entry in the installed applications current after self-updates. -->
 	<ItemGroup>
 		<Compile Include="..\..\Installer\Shared\AppRegistration.cs" Link="Shared\AppRegistration.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleManifestDiscovery.cs" Link="Shared\ModuleManifestDiscovery.cs" />
+		<Compile Include="..\..\Services\Modules\ModuleSeedImporter.cs" Link="Shared\ModuleSeedImporter.cs" />
 	</ItemGroup>
 
 </Project>

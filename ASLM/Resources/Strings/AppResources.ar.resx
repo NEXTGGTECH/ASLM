@@ -21,9 +21,6 @@
   <data name="AppShell_Nav_Download" xml:space="preserve">
     <value>التنزيلات</value>
   </data>
-  <data name="AppShell_Nav_Home" xml:space="preserve">
-    <value>الرئيسية</value>
-  </data>
   <data name="AppShell_Nav_Modules" xml:space="preserve">
     <value>الوحدات</value>
   </data>
@@ -297,192 +294,6 @@
   <data name="GitHubRateLimit_Title" xml:space="preserve">
     <value>تم بلوغ حد طلبات GitHub</value>
   </data>
-  <data name="Home_Badge_DiskFormat" xml:space="preserve">
-    <value>قرص {0}</value>
-  </data>
-  <data name="Home_Badge_GpuPercentFormat" xml:space="preserve">
-    <value>GPU {0:F1}%</value>
-  </data>
-  <data name="Home_Badge_GpuUnavailable" xml:space="preserve">
-    <value>GPU غير متوفر</value>
-  </data>
-  <data name="Home_Badge_NetFormat" xml:space="preserve">
-    <value>شبكة {0}</value>
-  </data>
-  <data name="Home_Badge_ProcessesFormat" xml:space="preserve">
-    <value>العمليات {0}</value>
-  </data>
-  <data name="Home_Badge_RamFormat" xml:space="preserve">
-    <value>ذاكرة {0}</value>
-  </data>
-  <data name="Home_Badge_SessionsFormat" xml:space="preserve">
-    <value>جلسة {0}</value>
-  </data>
-  <data name="Home_Card_Modules_LastActivity" xml:space="preserve">
-    <value>آخر نشاط للوحدة {0}</value>
-  </data>
-  <data name="Home_Card_Modules_NoActivity" xml:space="preserve">
-    <value>لم يُسجَّل أي نشاط للوحدات بعد</value>
-  </data>
-  <data name="Home_Card_Modules_StatusTotal" xml:space="preserve">
-    <value>{0} إجمالي</value>
-  </data>
-  <data name="Home_Card_Modules_Subtitle" xml:space="preserve">
-    <value>دورة الحياة ونشاط وحدات التحكم</value>
-  </data>
-  <data name="Home_Card_Modules_Title" xml:space="preserve">
-    <value>الوحدات المُدارة</value>
-  </data>
-  <data name="Home_Card_Runtime_ChildCount" xml:space="preserve">
-    <value>{0} عمليات فرعية نشطة داخل شجرة ASLM</value>
-  </data>
-  <data name="Home_Card_Runtime_NoChildren" xml:space="preserve">
-    <value>لا توجد عمليات فرعية مُدارة نشطة حالياً</value>
-  </data>
-  <data name="Home_Card_Runtime_StatusPid" xml:space="preserve">
-    <value>PID {0}</value>
-  </data>
-  <data name="Home_Card_Runtime_Subtitle" xml:space="preserve">
-    <value>عملية التطبيق وشجرة العمليات الفرعية المُدارة</value>
-  </data>
-  <data name="Home_Card_Runtime_Title" xml:space="preserve">
-    <value>وقت تشغيل ASLM</value>
-  </data>
-  <data name="Home_Card_System_SampledAt" xml:space="preserve">
-    <value>عُيِّن عند {0}</value>
-  </data>
-  <data name="Home_Card_System_Status" xml:space="preserve">
-    <value>مباشر</value>
-  </data>
-  <data name="Home_Card_System_Subtitle" xml:space="preserve">
-    <value>حمل الجهاز المضيف</value>
-  </data>
-  <data name="Home_Card_System_Title" xml:space="preserve">
-    <value>النظام</value>
-  </data>
-  <data name="Home_Column_Cpu" xml:space="preserve">
-    <value>CPU</value>
-  </data>
-  <data name="Home_Column_Details" xml:space="preserve">
-    <value>التفاصيل</value>
-  </data>
-  <data name="Home_Column_Disk" xml:space="preserve">
-    <value>القرص</value>
-  </data>
-  <data name="Home_Column_Gpu" xml:space="preserve">
-    <value>GPU</value>
-  </data>
-  <data name="Home_Column_Name" xml:space="preserve">
-    <value>الاسم</value>
-  </data>
-  <data name="Home_Column_Net" xml:space="preserve">
-    <value>الشبكة</value>
-  </data>
-  <data name="Home_Column_Ram" xml:space="preserve">
-    <value>RAM</value>
-  </data>
-  <data name="Home_Loading_WaitingSample" xml:space="preserve">
-    <value>في انتظار العينة</value>
-  </data>
-  <data name="Home_ManagedProcesses" xml:space="preserve">
-    <value>العمليات المُدارة</value>
-  </data>
-  <data name="Home_Metric_Active" xml:space="preserve">
-    <value>نشط</value>
-  </data>
-  <data name="Home_Metric_Active_Detail" xml:space="preserve">
-    <value>وحدات بعمليات مُدارة نشطة</value>
-  </data>
-  <data name="Home_Metric_ConnectionManyFormat" xml:space="preserve">
-    <value>{0} اتصال</value>
-  </data>
-  <data name="Home_Metric_ConnectionOne" xml:space="preserve">
-    <value>1 اتصال</value>
-  </data>
-  <data name="Home_Metric_Cpu_LogicalCores" xml:space="preserve">
-    <value>{0} أنوية منطقية</value>
-  </data>
-  <data name="Home_Metric_Cpu_RuntimeDetail" xml:space="preserve">
-    <value>مضيف التطبيق والعمليات الفرعية المُدارة</value>
-  </data>
-  <data name="Home_Metric_Disk_CombinedIo" xml:space="preserve">
-    <value>إدخال/إخراج مجمّع للعمليات المُدارة</value>
-  </data>
-  <data name="Home_Metric_Disk_Rw" xml:space="preserve">
-    <value>قراءة {0} - كتابة {1}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Index" xml:space="preserve">
-    <value>GPU {0}</value>
-  </data>
-  <data name="Home_Metric_Gpu_Unavailable" xml:space="preserve">
-    <value>عدادات GPU غير متاحة</value>
-  </data>
-  <data name="Home_Metric_Installed" xml:space="preserve">
-    <value>مثبت</value>
-  </data>
-  <data name="Home_Metric_Installed_Detail" xml:space="preserve">
-    <value>وحدات مكتشفة على القرص</value>
-  </data>
-  <data name="Home_Metric_Network" xml:space="preserve">
-    <value>الشبكة</value>
-  </data>
-  <data name="Home_Metric_Network_Endpoints" xml:space="preserve">
-    <value>نقاط نهاية TCP وUDP مفتوحة في شجرة ASLM</value>
-  </data>
-  <data name="Home_Metric_Network_RxTx" xml:space="preserve">
-    <value>استقبال {0} - إرسال {1}</value>
-  </data>
-  <data name="Home_Metric_NotAvailable" xml:space="preserve">
-    <value>غ/م</value>
-  </data>
-  <data name="Home_Metric_Processes" xml:space="preserve">
-    <value>العمليات</value>
-  </data>
-  <data name="Home_Metric_Processes_Detail" xml:space="preserve">
-    <value>عمليات فرعية نشطة تديرها ASLM</value>
-  </data>
-  <data name="Home_Metric_Ram_Resident" xml:space="preserve">
-    <value>{0} مقيم</value>
-  </data>
-  <data name="Home_Metric_Ram_Usage" xml:space="preserve">
-    <value>{0} / {1}</value>
-  </data>
-  <data name="Home_Metric_Running" xml:space="preserve">
-    <value>قيد التشغيل</value>
-  </data>
-  <data name="Home_Metric_Running_Detail" xml:space="preserve">
-    <value>وحدات مُفعّلة</value>
-  </data>
-  <data name="Home_Metric_Sessions" xml:space="preserve">
-    <value>الجلسات</value>
-  </data>
-  <data name="Home_Metric_Sessions_Detail" xml:space="preserve">
-    <value>{0} جلسات وحدة تحكم نشطة</value>
-  </data>
-  <data name="Home_Module_ByAuthor" xml:space="preserve">
-    <value>بواسطة {0}</value>
-  </data>
-  <data name="Home_Module_InstalledDefault" xml:space="preserve">
-    <value>وحدة مثبتة</value>
-  </data>
-  <data name="Home_Module_Launching" xml:space="preserve">
-    <value>جارٍ التشغيل</value>
-  </data>
-  <data name="Home_Module_Stopped" xml:space="preserve">
-    <value>متوقف</value>
-  </data>
-  <data name="Home_Module_Stopping" xml:space="preserve">
-    <value>جارٍ الإيقاف</value>
-  </data>
-  <data name="Home_ModulesHeader" xml:space="preserve">
-    <value>الوحدات</value>
-  </data>
-  <data name="Home_Status_Loading" xml:space="preserve">
-    <value>جارٍ التحميل</value>
-  </data>
-  <data name="Home_Title" xml:space="preserve">
-    <value>الرئيسية</value>
-  </data>
   <data name="Legal_AcceptContinue" xml:space="preserve">
     <value>قبول ومتابعة</value>
   </data>
@@ -575,6 +386,12 @@
   </data>
   <data name="ModuleInfo_SourceUnavailable" xml:space="preserve">
     <value>تعذّر تحديد مصدر تنزيل لـ {0}</value>
+  </data>
+  <data name="ModuleInfo_StateRunning" xml:space="preserve">
+    <value>قيد التشغيل</value>
+  </data>
+  <data name="ModuleInfo_StateStopping" xml:space="preserve">
+    <value>جارٍ الإيقاف</value>
   </data>
   <data name="ModuleInfo_StateTitle" xml:space="preserve">
     <value>حالة الوحدة</value>
@@ -959,9 +776,6 @@
   </data>
   <data name="Settings_ConsolesPage_Title" xml:space="preserve">
     <value>إظهار صفحة وحدات التحكم</value>
-  </data>
-  <data name="Settings_DisableHomePage_Title" xml:space="preserve">
-    <value>تعطيل الصفحة الرئيسية (WIP)</value>
   </data>
   <data name="Settings_DiscardChanges" xml:space="preserve">
     <value>تجاهل التغييرات</value>

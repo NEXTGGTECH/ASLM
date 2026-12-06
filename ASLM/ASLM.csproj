@@ -25,8 +25,8 @@
 		<ApplicationId>com.nextggtech.aslm</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>0.11.8</ApplicationDisplayVersion>
-		<ApplicationVersion>4</ApplicationVersion>
+		<ApplicationDisplayVersion>0.11.9</ApplicationDisplayVersion>
+		<ApplicationVersion>5</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
@@ -117,6 +117,13 @@
 		<ASLMLegalOutputFile>$(MSBuildProjectDirectory)\Resources\Raw\legal-documents.json</ASLMLegalOutputFile>
 	</PropertyGroup>
 	
+	<ItemGroup>
+		<ASLMTestSource Include="..\ASLM.Build.props;Installer\Build\Installer.Build.targets;$(ASLMLegalSourceDir)\*.md" />
+		<!-- MAUI discovers XAML through NuGet targets, so it must also be visible before the first restore. -->
+		<ASLMTestSource Include="**\*.xaml"
+		                Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);Installer\**;Launcher\**;Patcher\**;Tests\**;Platforms\Linux\**;Platforms\MacCatalyst\**" />
+	</ItemGroup>
+
 	
 	<ItemGroup>
 		<!-- App Icon -->
@@ -141,7 +148,6 @@
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 		<PackageReference Include="SkiaSharp" Version="3.119.1" />
-		<PackageReference Include="System.Management" Version="9.0.0" />
 		<PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
 		<PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.9" />
 	</ItemGroup>

@@ -21,8 +21,8 @@
     <!-- Keep platform versions explicit; the existing release stamping script updates both heads. -->
     <ApplicationTitle>ASLM</ApplicationTitle>
     <ApplicationId>com.nextggtech.aslm</ApplicationId>
-    <ApplicationDisplayVersion>0.11.8</ApplicationDisplayVersion>
-    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>0.11.9</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion).$(ApplicationVersion)</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
@@ -76,7 +76,6 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.1" />
-    <PackageReference Include="System.Management" Version="9.0.0" />
     <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
     <PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.9" />
     <InternalsVisibleTo Include="ASLM.Tests" />
