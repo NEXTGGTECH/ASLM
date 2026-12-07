@@ -45,6 +45,7 @@ namespace ASLM
                     handlers.AddHandler<ConsoleOutputView, ConsoleOutputViewHandler>();
 #if MACCATALYST
                     handlers.AddHandler<DialogHostView, DialogHostHandler>();
+                    handlers.AddHandler<WebView, MacWebViewHandler>();
 #endif
 #if WINDOWS
                     handlers.AddHandler<WebView, WebViewClipboardHandler>();

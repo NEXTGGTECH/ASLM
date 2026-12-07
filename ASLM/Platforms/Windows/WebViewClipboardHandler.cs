@@ -11,7 +11,7 @@ using NativeClipboard = Windows.ApplicationModel.DataTransfer.Clipboard;
 namespace ASLM.Services.Internal
 {
     /// <summary>
-    /// Makes ordinary WebView copies eligible for Windows clipboard history without changing web content.
+    /// Supports clipboard history for WebView copies and sends external popups to the system browser.
     /// </summary>
     /// <remarks>
     /// While any WebView2 control is live, this handler watches clipboard changes and recognizes text copies made
@@ -40,11 +40,16 @@ namespace ASLM.Services.Internal
         /// </summary>
         private nint _window;
 
+        /// <summary>
+        /// Core browser whose popup requests are handled by this instance.
+        /// </summary>
+        private CoreWebView2? _popupCore;
+
 
         // Handler lifecycle
 
         /// <summary>
-        /// Subscribes to the WebView2 load events and attaches to the clipboard when the control is ready.
+        /// Subscribes to WebView2 events, including when the core already exists at connection time.
         /// </summary>
         protected override void ConnectHandler(WebView2 platformView)
         {
@@ -52,11 +57,12 @@ namespace ASLM.Services.Internal
             platformView.CoreWebView2Initialized += OnCoreInitialized;
             platformView.Loaded += OnLoaded;
             platformView.Unloaded += OnUnloaded;
+            ConnectPopupHandler(platformView.CoreWebView2);
             AttachClipboard();
         }
 
         /// <summary>
-        /// Detaches from the clipboard and unsubscribes from the WebView2 load events.
+        /// Releases the clipboard and popup subscriptions before the native browser is closed.
         /// </summary>
         protected override void DisconnectHandler(WebView2 platformView)
         {
@@ -64,6 +70,7 @@ namespace ASLM.Services.Internal
             platformView.CoreWebView2Initialized -= OnCoreInitialized;
             platformView.Loaded -= OnLoaded;
             platformView.Unloaded -= OnUnloaded;
+            ConnectPopupHandler(null);
             base.DisconnectHandler(platformView);
         }
 
@@ -71,9 +78,13 @@ namespace ASLM.Services.Internal
         // Event handlers
 
         /// <summary>
-        /// Attaches to the clipboard once the core browser exists, because browser processes can be queried only then.
+        /// Routes popup requests and attaches to the clipboard as soon as the core browser exists.
         /// </summary>
-        private void OnCoreInitialized(WebView2 sender, CoreWebView2InitializedEventArgs args) => AttachClipboard();
+        private void OnCoreInitialized(WebView2 sender, CoreWebView2InitializedEventArgs args)
+        {
+            ConnectPopupHandler(sender.CoreWebView2);
+            AttachClipboard();
+        }
 
         /// <summary>
         /// Attaches to the clipboard when the control enters the visual tree and its window is known.
@@ -84,6 +95,30 @@ namespace ASLM.Services.Internal
         /// Detaches from the clipboard when the control leaves the visual tree.
         /// </summary>
         private void OnUnloaded(object sender, RoutedEventArgs args) => DetachClipboard();
+
+
+        // Popup requests
+
+        /// <summary>
+        /// Ensures a single popup subscription and detaches it when the core is replaced or released.
+        /// </summary>
+        private void ConnectPopupHandler(CoreWebView2? core)
+        {
+            if (ReferenceEquals(_popupCore, core)) return;
+            _popupCore?.NewWindowRequested -= OnNewWindowRequested;
+            _popupCore = core;
+            _popupCore?.NewWindowRequested += OnNewWindowRequested;
+        }
+
+        /// <summary>
+        /// Suppresses the native popup before handing its external address to the system browser.
+        /// </summary>
+        private static void OnNewWindowRequested(CoreWebView2 sender, CoreWebView2NewWindowRequestedEventArgs args)
+        {
+            if (args.Handled || !WebViewExternalLinks.TryGetExternalUri(args.Uri, out var uri)) return;
+            args.Handled = true;
+            _ = WebViewExternalLinks.OpenAsync(uri);
+        }
 
 
         // Clipboard subscription

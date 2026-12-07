@@ -57,17 +57,23 @@ namespace ASLM.Services.Controls
         // Navigation policy
 
         /// <summary>
-        /// Cancels navigation rejected by the owning page, preserving its existing external-link handling.
+        /// Routes external popups to the system browser and lets the owning page decide other navigations.
         /// </summary>
         private bool OnDecidePolicy(WebKit.WebView sender, WebKit.WebView.DecidePolicySignalArgs args)
         {
-            // Only navigation decisions are handled; returning false leaves everything else to WebKit's default.
             if (args.Decision is not WebKit.NavigationPolicyDecision navigation) return false;
 
-            // Ask the MAUI view whether the navigation is allowed; when it is rejected, cancel the load
-            // and report the signal as handled.
-            var uri = navigation.GetNavigationAction().GetRequest().GetUri();
-            if (VirtualView?.Navigating(WebNavigationEvent.NewPage, uri) != true) return false;
+            var url = navigation.GetNavigationAction().GetRequest().GetUri();
+            if (args.DecisionType == WebKit.PolicyDecisionType.NewWindowAction &&
+                WebViewExternalLinks.TryGetExternalUri(url, out var uri))
+            {
+                navigation.Ignore();
+                _ = WebViewExternalLinks.OpenAsync(uri);
+                return true;
+            }
+
+            // Cancel other navigation only when the owning MAUI view rejects it.
+            if (VirtualView?.Navigating(WebNavigationEvent.NewPage, url) != true) return false;
             navigation.Ignore();
             return true;
         }
