@@ -11,9 +11,9 @@
 		<CopyOutputSymbolsToPublishDirectory Condition="'$(PublishAot)' == 'true'">false</CopyOutputSymbolsToPublishDirectory>
     
 		<AssemblyName>ASLM</AssemblyName>
-		<Version>0.11.9.5</Version>
-		<FileVersion>0.11.9.5</FileVersion>
-		<InformationalVersion>0.11.9.5</InformationalVersion>
+		<Version>0.11.10.5</Version>
+		<FileVersion>0.11.10.5</FileVersion>
+		<InformationalVersion>0.11.10.5</InformationalVersion>
 	</PropertyGroup>
 	
 	<Import Project="..\..\ASLM.Build.props" />
