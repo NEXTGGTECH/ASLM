@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ASLM.Localization;
 using ASLM.Models;
 using Microsoft.Extensions.Logging;
@@ -537,6 +538,9 @@ namespace ASLM.Services.Downloads
                         case "ollama_remove":
                             await ExecuteOllamaRemoveAsync(module, manifest, action, operationKey, log, ct);
                             break;
+                        case "ollama_import":
+                            await ExecuteOllamaImportAsync(module, manifest, action, context, ReportTransfer, log, ct);
+                            break;
 
                         default:
                             throw new InvalidOperationException($"Unsupported download install action: {action.Type}");
@@ -609,7 +613,25 @@ namespace ASLM.Services.Downloads
                 : Path.GetFileName(new Uri(action.Url).LocalPath);
             _notifications.ReportDownloadStatus(operationKey, $"Downloading {downloadTitle}");
 
-            using var response = await _httpClient.GetAsync(action.Url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            await TransferFileAsync(action.Url, destinationPath, action.Sha256, downloadTitle, reportProgress, ct);
+
+            // Register the file under its artifact id so extract actions can find it.
+            if (!string.IsNullOrWhiteSpace(action.ArtifactId))
+            {
+                context.Artifacts[action.ArtifactId] = destinationPath;
+            }
+
+            log?.Report($"Saved to {destinationPath}");
+        }
+
+        /// <summary>
+        /// Streams a file with progress and verifies its checksum before replacing the destination.
+        /// </summary>
+        private async Task TransferFileAsync(string url, string destinationPath, string sha256, string downloadTitle,
+            Action<DownloadProgress?, string?> reportProgress, CancellationToken ct)
+        {
+            using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct)
+                .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
             // Keep any previous installed file until the replacement is completely downloaded and verified.
@@ -618,6 +640,9 @@ namespace ASLM.Services.Downloads
             {
                 var totalBytes = response.Content.Headers.ContentLength ?? 0;
                 await using var contentStream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                using var checksum = string.IsNullOrWhiteSpace(sha256)
+                    ? null
+                    : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 await using (var fileStream = new FileStream(temporaryPath, FileMode.CreateNew,
                     FileAccess.Write, FileShare.Read, 65536, true))
                 {
@@ -633,6 +658,7 @@ namespace ASLM.Services.Downloads
                     while ((bytesRead = await contentStream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
                     {
                         await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), ct).ConfigureAwait(false);
+                        checksum?.AppendData(buffer, 0, bytesRead);
                         downloadedBytes += bytesRead;
 
                         // Throttle notification updates to one every 75 ms.
@@ -657,13 +683,11 @@ namespace ASLM.Services.Downloads
                             downloadTitle),
                         null);
 
-                    // Verify the checksum before the file is registered or used by any later action.
-                    if (!string.IsNullOrWhiteSpace(action.Sha256))
+                    // Verify the bytes already hashed during the transfer before publishing the file.
+                    if (checksum != null)
                     {
-                        // Flush the write buffers so the concurrent reader below observes the full payload.
-                        await fileStream.FlushAsync(ct);
-                        var actualHash = await ComputeSha256Async(temporaryPath, ct);
-                        if (!string.Equals(actualHash, action.Sha256, StringComparison.OrdinalIgnoreCase))
+                        var actualHash = Convert.ToHexString(checksum.GetHashAndReset());
+                        if (!string.Equals(actualHash, sha256, StringComparison.OrdinalIgnoreCase))
                         {
                             throw new InvalidOperationException($"Checksum mismatch for {destinationPath}.");
                         }
@@ -677,14 +701,6 @@ namespace ASLM.Services.Downloads
             {
                 TryDeleteDownloadTemporaryFile(temporaryPath);
             }
-
-            // Register the file under its artifact id so extract actions can find it.
-            if (!string.IsNullOrWhiteSpace(action.ArtifactId))
-            {
-                context.Artifacts[action.ArtifactId] = destinationPath;
-            }
-
-            log?.Report($"Saved to {destinationPath}");
         }
 
         /// <summary>
@@ -889,6 +905,201 @@ namespace ASLM.Services.Downloads
             finally
             {
                 TryStopProcess(process);
+            }
+        }
+
+        /// <summary>
+        /// Imports verified GGUF files into the module's configured Ollama models directory.
+        /// </summary>
+        private async Task ExecuteOllamaImportAsync(
+            ModuleConfig module,
+            ModuleDownloadInstallManifest manifest,
+            ModuleDownloadInstallAction action,
+            InstallExecutionContext context,
+            Action<DownloadProgress?, string?> reportProgress,
+            IProgress<string>? log,
+            CancellationToken ct)
+        {
+            var targetRef = GetEffectiveTargetRef(manifest, action);
+            if (string.IsNullOrWhiteSpace(action.Model) || string.IsNullOrWhiteSpace(targetRef))
+            {
+                throw new InvalidOperationException("ollama_import requires a model name and a declared model target.");
+            }
+
+            var files = ValidateOllamaImportFiles(action.Files);
+            var totalBytes = action.Files.Sum(file => file.Size);
+            var modelsDirectory = ResolveOllamaModelsDirectory(module, targetRef);
+            Directory.CreateDirectory(modelsDirectory);
+
+            reportProgress(null, L.Get(LocalizationKeys.Notifications_PreparingFiles));
+            var port = AllocateLocalPort();
+            using var process = StartTemporaryOllama(action.EngineId, modelsDirectory, port, log);
+            try
+            {
+                await WaitForOllamaAsync(port, ct);
+                var server = $"http://127.0.0.1:{port}";
+                if (action.Files.Any(file => Regex.IsMatch(file.Name, @"-[0-9]{5}-of-[0-9]{5}\.gguf$",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
+                {
+                    await EnsureOllamaSplitImportSupportAsync(server, ct);
+                }
+
+                // Large local blob uploads may take longer than the ordinary HTTP timeout.
+                using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
+                {
+                    Timeout = Timeout.InfiniteTimeSpan
+                };
+                long completedBytes = 0;
+                var stagedFile = Path.Combine(context.TempDir, "ollama-import.gguf");
+                foreach (var file in action.Files)
+                {
+                    await UploadOllamaImportFileAsync(client, server, file, files[file.Name], stagedFile,
+                        ReportCombinedProgress, log, ct);
+                    completedBytes += file.Size;
+                    reportProgress(new DownloadProgress((double)completedBytes / totalBytes, completedBytes, totalBytes,
+                        file.Name), null);
+
+                    // Sum transfer bytes across components while retaining the current file's measured speed.
+                    void ReportCombinedProgress(DownloadProgress? progress, string? status)
+                    {
+                        if (progress != null)
+                        {
+                            var transferred = completedBytes + Math.Min(progress.DownloadedBytes, file.Size);
+                            progress = progress with
+                            {
+                                Fraction = (double)transferred / totalBytes,
+                                DownloadedBytes = transferred,
+                                TotalBytes = totalBytes
+                            };
+                        }
+                        reportProgress(progress, status);
+                    }
+                }
+
+                reportProgress(null, L.Get(LocalizationKeys.Notifications_InstallingFiles));
+                await CreateOllamaImportAsync(client, server, action.Model, files, log, ct);
+            }
+            finally
+            {
+                TryStopProcess(process);
+            }
+        }
+
+        /// <summary>
+        /// Validates remote components and builds the exact filename-to-digest map expected by Ollama.
+        /// </summary>
+        private static Dictionary<string, string> ValidateOllamaImportFiles(List<ModuleDownloadImportFile> files)
+        {
+            if (files.Count == 0)
+            {
+                throw new InvalidOperationException("ollama_import requires at least one GGUF file.");
+            }
+
+            var digests = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in files)
+            {
+                if (file is null || string.IsNullOrWhiteSpace(file.Name) ||
+                    !Regex.IsMatch(file.Name, @"\A[A-Za-z0-9_][A-Za-z0-9._-]*\.gguf\z",
+                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ||
+                    !Uri.TryCreate(file.Url, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps ||
+                    file.Size <= 0 || file.Sha256?.Length != 64 || !file.Sha256.All(Uri.IsHexDigit) ||
+                    !digests.TryAdd(file.Name, $"sha256:{file.Sha256.ToLowerInvariant()}"))
+                {
+                    throw new InvalidOperationException("ollama_import contains an invalid or duplicate GGUF file.");
+                }
+            }
+            return digests;
+        }
+
+        /// <summary>
+        /// Checks that the runtime supports native split GGUF storage before any weights are transferred.
+        /// </summary>
+        private static async Task EnsureOllamaSplitImportSupportAsync(string server, CancellationToken ct)
+        {
+            using var response = await OllamaHttpClient.GetAsync($"{server}/api/version", ct);
+            response.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            var supported = document.RootElement.TryGetProperty("version", out var value) &&
+                value.GetString() is { } versionString &&
+                Version.TryParse(versionString.Split('-', '+')[0], out var version) &&
+                version >= new Version(0, 35, 0);
+            if (!supported)
+            {
+                throw new InvalidOperationException("Split GGUF imports require Ollama 0.35.0 or later.");
+            }
+        }
+
+        /// <summary>
+        /// Reuses an existing Ollama blob or stages and uploads one verified component, freeing its temporary file.
+        /// </summary>
+        private async Task UploadOllamaImportFileAsync(
+            HttpClient client, string server, ModuleDownloadImportFile file, string digest, string stagedFile,
+            Action<DownloadProgress?, string?> reportProgress, IProgress<string>? log, CancellationToken ct)
+        {
+            var blobUrl = $"{server}/api/blobs/{digest}";
+            using var probe = new HttpRequestMessage(HttpMethod.Head, blobUrl);
+            using var existing = await client.SendAsync(probe, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (existing.StatusCode != HttpStatusCode.NotFound)
+            {
+                existing.EnsureSuccessStatusCode();
+                return;
+            }
+
+            try
+            {
+                log?.Report($"Downloading {file.Url}");
+                await TransferFileAsync(file.Url, stagedFile, file.Sha256, file.Name, reportProgress, ct);
+                await using var weights = new FileStream(stagedFile, FileMode.Open, FileAccess.Read, FileShare.Read,
+                    65536, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                if (weights.Length != file.Size)
+                {
+                    throw new InvalidOperationException($"Unexpected byte count for {file.Name}.");
+                }
+
+                reportProgress(null, L.Get(LocalizationKeys.Notifications_InstallingFiles));
+                using var content = new StreamContent(weights);
+                using var upload = await client.PostAsync(blobUrl, content, ct);
+                upload.EnsureSuccessStatusCode();
+            }
+            finally
+            {
+                TryDeleteDownloadTemporaryFile(stagedFile);
+            }
+        }
+
+        /// <summary>
+        /// Registers all uploaded components as one model and requires the final Ollama success status.
+        /// </summary>
+        private async Task CreateOllamaImportAsync(HttpClient client, string server, string model,
+            Dictionary<string, string> files, IProgress<string>? log, CancellationToken ct)
+        {
+            var payload = JsonSerializer.Serialize(new { model, files, stream = true }, _jsonOptions);
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{server}/api/create")
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            };
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            await using var stream = await response.Content.ReadAsStreamAsync(ct);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            var success = false;
+            while (await reader.ReadLineAsync(ct) is { } line)
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                using var message = JsonDocument.Parse(line);
+                if (message.RootElement.TryGetProperty("error", out var error))
+                {
+                    throw new InvalidOperationException(error.GetString() ?? "Ollama import failed.");
+                }
+                if (message.RootElement.TryGetProperty("status", out var status))
+                {
+                    log?.Report($"[ollama] {status.GetString()}");
+                    success = status.GetString() == "success";
+                }
+            }
+            response.EnsureSuccessStatusCode();
+            if (!success)
+            {
+                throw new InvalidOperationException("Ollama did not confirm the model import.");
             }
         }
 
@@ -1468,17 +1679,6 @@ namespace ASLM.Services.Downloads
             var invalidChars = Path.GetInvalidFileNameChars();
             var sanitized = new string(name.Select(character => invalidChars.Contains(character) ? '_' : character).ToArray());
             return string.IsNullOrWhiteSpace(sanitized) ? Guid.NewGuid().ToString("N") : sanitized;
-        }
-
-        /// <summary>
-        /// Computes the SHA-256 hash for one file, tolerating a writer that still holds it open.
-        /// </summary>
-        private static async Task<string> ComputeSha256Async(string filePath, CancellationToken ct)
-        {
-            await using var stream = new FileStream(
-                filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var hashBytes = await SHA256.HashDataAsync(stream, ct);
-            return Convert.ToHexStringLower(hashBytes);
         }
 
         /// <summary>

@@ -1182,11 +1182,13 @@ namespace ASLM.Services.Downloads
                     .ThenBy(variant => variant.Title, StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
-                // Keep one synthetic variant so install flows still work when no explicit variants were returned.
-                if (variants.Count == 0)
+                // Legacy bridges may handle family-level installs without listing an explicit variant.
+                var implicitSources = _sources.Where(source =>
+                    _sourceDetails.TryGetValue(source, out var detail) && detail.AllowImplicitVariant).ToList();
+                if (variants.Count == 0 && implicitSources.Count > 0)
                 {
                     var variantKey = !string.IsNullOrWhiteSpace(DefaultVariantResourceKey) ? DefaultVariantResourceKey : ResourceKey;
-                    var fallbackState = stateStore.GetResourceState(_sources, variantKey);
+                    var fallbackState = stateStore.GetResourceState(implicitSources, variantKey);
                     variants.Add(new DownloadCatalogVariant
                     {
                         ResourceKey = variantKey,
@@ -1195,12 +1197,12 @@ namespace ASLM.Services.Downloads
                         HomepageUrl = HomepageUrl,
                         SortOrder = 0,
                         Installed = fallbackState?.Installed == true,
-                        Sources = _sources
+                        Sources = implicitSources
                     });
                 }
 
                 // Without an explicit default, the first variant in display order becomes the default.
-                if (string.IsNullOrWhiteSpace(DefaultVariantResourceKey))
+                if (variants.Count > 0 && string.IsNullOrWhiteSpace(DefaultVariantResourceKey))
                 {
                     DefaultVariantResourceKey = variants[0].ResourceKey;
                 }

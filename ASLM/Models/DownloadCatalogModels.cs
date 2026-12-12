@@ -600,6 +600,12 @@ namespace ASLM.Models
         public List<ModuleDownloadVariantPayload> Variants { get; set; } = [];
 
         /// <summary>
+        /// Whether an empty list may fall back to installing by the item key.
+        /// </summary>
+        [JsonPropertyName("allowImplicitVariant")]
+        public bool AllowImplicitVariant { get; set; } = true;
+
+        /// <summary>
         /// Free-form information blocks rendered below the variant area.
         /// </summary>
         [JsonPropertyName("blocks")]
@@ -901,10 +907,16 @@ namespace ASLM.Models
         public string EngineId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Optional Ollama model identifier used by ollama_pull.
+        /// Optional Ollama model identifier used by model actions.
         /// </summary>
         [JsonPropertyName("model")]
         public string Model { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Source files for an Ollama import, including their original names and checksums.
+        /// </summary>
+        [JsonPropertyName("files")]
+        public List<ModuleDownloadImportFile> Files { get; set; } = [];
 
         /// <summary>
         /// Optional package list used by python_package.
@@ -930,6 +942,7 @@ namespace ASLM.Models
             SourceArtifactId ??= string.Empty;
             EngineId ??= string.Empty;
             Model ??= string.Empty;
+            Files ??= [];
 
             // Drop blank package names and duplicates before they reach the package manager.
             Packages ??= [];
@@ -939,6 +952,36 @@ namespace ASLM.Models
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
+    }
+
+    /// <summary>
+    /// Identifies a verified GGUF component submitted to Ollama under its original filename.
+    /// </summary>
+    public sealed class ModuleDownloadImportFile
+    {
+        /// <summary>
+        /// Filename expected by Ollama, including any shard suffix.
+        /// </summary>
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>
+        /// HTTPS address of the exact file revision.
+        /// </summary>
+        [JsonPropertyName("url")]
+        public string Url { get; set; } = string.Empty;
+
+        /// <summary>
+        /// SHA-256 digest used to verify the transfer and identify the Ollama blob.
+        /// </summary>
+        [JsonPropertyName("sha256")]
+        public string Sha256 { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Expected byte count used for aggregate progress and verification.
+        /// </summary>
+        [JsonPropertyName("size")]
+        public long Size { get; set; }
     }
 
 

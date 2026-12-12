@@ -12,9 +12,9 @@
 		<!-- Headless patcher helper shipped inside the macOS bundle (Contents/Helpers). -->
 		<AssemblyName>aslm-patcher</AssemblyName>
 		<InvariantGlobalization>true</InvariantGlobalization>
-		<Version>0.11.10.5</Version>
-		<FileVersion>0.11.10.5</FileVersion>
-		<InformationalVersion>0.11.10.5</InformationalVersion>
+		<Version>0.11.10.7</Version>
+		<FileVersion>0.11.10.7</FileVersion>
+		<InformationalVersion>0.11.10.7</InformationalVersion>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(SelfContained)' == 'true' and '$(PublishAot)' != 'true'">
