@@ -56,6 +56,31 @@ namespace ASLM.Services.API
         /// </summary>
         private readonly ILogger<AslmModuleInteropServer> _logger;
 
+        /// <summary>
+        /// Applies confirmed changes to the caller's installed download state.
+        /// </summary>
+        private readonly DownloadStateStore _downloadState;
+
+        /// <summary>
+        /// Serializes inventory changes with user-initiated downloads.
+        /// </summary>
+        private readonly DownloadQueue _downloadQueue;
+
+        /// <summary>
+        /// Discards cached bridge replies after a successful synchronization.
+        /// </summary>
+        private readonly ModuleDownloadBridge _downloadBridge;
+
+        /// <summary>
+        /// Publishes an optional source-owned synchronization summary.
+        /// </summary>
+        private readonly NotificationCenter _notifications;
+
+        /// <summary>
+        /// Bounds the JSON body without constraining the size of individual downloads.
+        /// </summary>
+        private const long MaximumInventoryBytes = 2 * 1024 * 1024;
+
 
         // Server state
 
@@ -134,7 +159,11 @@ namespace ASLM.Services.API
             ModuleRunner moduleRunner,
             ModuleLaunchCoordinator launchCoordinator,
             ModuleInteropHostState interopHostState,
-            ILogger<AslmModuleInteropServer> logger)
+            ILogger<AslmModuleInteropServer> logger,
+            DownloadStateStore downloadState,
+            DownloadQueue downloadQueue,
+            ModuleDownloadBridge downloadBridge,
+            NotificationCenter notifications)
         {
             _appData = appData;
             _ports = ports;
@@ -144,6 +173,10 @@ namespace ASLM.Services.API
             _launchCoordinator = launchCoordinator;
             _interopHostState = interopHostState;
             _logger = logger;
+            _downloadState = downloadState;
+            _downloadQueue = downloadQueue;
+            _downloadBridge = downloadBridge;
+            _notifications = notifications;
         }
 
 
@@ -366,6 +399,13 @@ namespace ASLM.Services.API
                     return;
                 }
 
+                if (string.Equals(context.Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase) &&
+                    path.Equals("/v1/downloads/inventory", StringComparison.OrdinalIgnoreCase))
+                {
+                    await HandleDownloadInventoryAsync(context);
+                    return;
+                }
+
                 await WriteJsonAsync(context, 404, new ErrorEnvelope("not_found", "No route matches this URL."), CancellationToken.None);
             }
             catch (Exception ex)
@@ -583,6 +623,94 @@ namespace ASLM.Services.API
         }
 
 
+        // Download inventory
+
+        /// <summary>
+        /// Reconciles the running caller's declared downloads using its current successful observation.
+        /// </summary>
+        private async Task HandleDownloadInventoryAsync(HttpListenerContext context)
+        {
+            var ct = CancellationToken.None;
+            var caller = _moduleRunner.GetDownloadInventoryCaller(context.Request.Headers["X-ASLM-Download-Inventory"]);
+            if (caller is not { } running || running.Module.DownloadsBridge is not { } bridge)
+            {
+                await WriteJsonAsync(context, 403, new ErrorEnvelope("forbidden", "A running downloads provider is required."), ct);
+                return;
+            }
+            if (context.Request.ContentLength64 is <= 0 or > MaximumInventoryBytes)
+            {
+                await WriteJsonAsync(context, 400, new ErrorEnvelope("bad_request", "A length-bounded JSON body is required."), ct);
+                return;
+            }
+
+            // Validate category ownership and the observation time before entering the operation queue.
+            DownloadInventoryRequest? request;
+            try
+            {
+                request = await JsonSerializer.DeserializeAsync<DownloadInventoryRequest>(
+                    context.Request.InputStream, _jsonReadOptions, running.Stop);
+            }
+            catch (JsonException)
+            {
+                await WriteJsonAsync(context, 400, new ErrorEnvelope("bad_request", "Invalid inventory JSON."), ct);
+                return;
+            }
+            if (request?.Categories is not { Count: > 0 } categories || request.ObservedAtUtc == default ||
+                request.ObservedAtUtc > DateTimeOffset.UtcNow.AddSeconds(5) || request.NotificationTitle?.Length > 200 ||
+                !TryNormalizeInventory(bridge, categories, out var inventory))
+            {
+                await WriteJsonAsync(context, 400, new ErrorEnvelope("bad_request", "Invalid download inventory."), ct);
+                return;
+            }
+
+            // Serialize observations with physical operations. A stale snapshot is retried by the next scan.
+            var module = running.Module;
+            var complete = request.Complete && bridge.Categories.All(category => inventory.ContainsKey(category.Id));
+            var change = await _downloadQueue.EnqueueAsync("download-inventory:" + module.Id,
+                async token =>
+                {
+                    var result = await _downloadState.ReconcileAsync(module.Id, inventory, complete, request.ObservedAtUtc, token);
+                    if (result != null && (result.Changed || request.RefreshCatalog))
+                        await _downloadBridge.InvalidateCatalogAsync(module.SourcePath);
+                    return result;
+                }, running.Stop);
+            if (change == null)
+            {
+                await WriteJsonAsync(context, 409, new ErrorEnvelope("stale_inventory", "A newer download state exists."), ct);
+                return;
+            }
+            if ((change.Added != 0 || change.Removed != 0) && !string.IsNullOrWhiteSpace(request.NotificationTitle))
+                _notifications.PublishMessage("download-inventory", module.Id, "synchronized", AppNotificationSeverity.Info,
+                    request.NotificationTitle.Trim(), $"+{change.Added} / -{change.Removed}", string.Empty, persist: true);
+            await WriteJsonAsync(context, 200, change, ct);
+        }
+
+        /// <summary>
+        /// Validates opaque resource identifiers and accepts dynamic categories when the caller provides them.
+        /// </summary>
+        private static bool TryNormalizeInventory(ModuleDownloadsBridge bridge, Dictionary<string, List<string>> categories,
+            out Dictionary<string, HashSet<string>> inventory)
+        {
+            inventory = new(StringComparer.OrdinalIgnoreCase);
+            var dynamicCategories = bridge.Operations.Contains("list_categories", StringComparer.OrdinalIgnoreCase);
+            foreach (var (category, keys) in categories)
+            {
+                var id = category.Trim();
+                if (!IsInventoryKey(id) || keys == null || keys.Any(key => !IsInventoryKey(key)) ||
+                    (!dynamicCategories && !bridge.Categories.Any(entry => entry.Id.Equals(id, StringComparison.OrdinalIgnoreCase))) ||
+                    !inventory.TryAdd(id, keys.Select(key => key.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase)))
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Restricts identifiers to non-blank values suitable for internal state keys.
+        /// </summary>
+        private static bool IsInventoryKey(string? key) =>
+            !string.IsNullOrWhiteSpace(key) && key.Length <= 512 && !key.Any(char.IsControl);
+
+
         // Shared helpers
 
         /// <summary>
@@ -747,6 +875,12 @@ namespace ASLM.Services.API
         /// Request body for POST /v1/modules/start.
         /// </summary>
         private sealed record StartModulesRequest(string? CallerModuleId, List<string>? ModuleIds);
+
+        /// <summary>
+        /// Carries a successful provider scan and an optional localized synchronization title.
+        /// </summary>
+        private sealed record DownloadInventoryRequest(DateTimeOffset ObservedAtUtc,
+            Dictionary<string, List<string>>? Categories, bool Complete, bool RefreshCatalog, string? NotificationTitle);
 
         /// <summary>
         /// Per-module result returned by POST /v1/modules/start.

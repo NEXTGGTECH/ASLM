@@ -80,6 +80,21 @@ namespace ASLM.Services.Internal
         /// </summary>
         public event EventHandler<DataPreparationChangedEventArgs>? Changed;
 
+        /// <summary>
+        /// Notifies catalog consumers after a provider's bridge responses were discarded.
+        /// </summary>
+        internal event Action? BridgeChanged;
+
+        /// <summary>
+        /// Counts bridge invalidations so detached consumers can detect stale catalog snapshots.
+        /// </summary>
+        private long _bridgeRevision;
+
+        /// <summary>
+        /// Gets the revision of the shared bridge cache.
+        /// </summary>
+        internal long BridgeRevision => Interlocked.Read(ref _bridgeRevision);
+
 
         /// <summary>
         /// Gets the application lifetime for composite loads that must survive detached views.
@@ -173,6 +188,58 @@ namespace ASLM.Services.Internal
 
 
         // Maintenance coordination
+
+        /// <summary>
+        /// Discards one provider's bridge replies without invalidating its settings or artwork.
+        /// </summary>
+        internal async Task InvalidateBridgeAsync(string owner)
+        {
+            owner = NormalizeOwner(owner);
+            List<Entry> obsolete;
+            lock (_sync)
+            {
+                obsolete = _entries.Values.Where(entry => entry.Owner == owner &&
+                    entry.Key.StartsWith("bridge:", StringComparison.Ordinal)).ToList();
+                foreach (var entry in obsolete)
+                {
+                    _entries.Remove((entry.Owner, entry.Key));
+                    if (entry.Node != null) _pending.Remove(entry.Node);
+                    entry.Node = null;
+                }
+                Interlocked.Increment(ref _bridgeRevision);
+            }
+
+            foreach (var entry in obsolete)
+            {
+                try { await entry.Cancellation.CancelAsync().ConfigureAwait(false); }
+                catch (ObjectDisposedException)
+                {
+                    // A completed load has already released its cancellation registrations.
+                }
+                catch (AggregateException ex)
+                {
+                    // Releasing obsolete bridge reads must not turn a committed sync into a failure.
+                    System.Diagnostics.Debug.WriteLine(ex);
+                }
+                if (!entry.Started)
+                {
+                    entry.Completion.TrySetCanceled();
+                    entry.Cancellation.Dispose();
+                }
+            }
+
+            try { await Task.WhenAll(obsolete.Select(entry => entry.Completion.Task)).ConfigureAwait(false); }
+            catch (Exception)
+            {
+                // These reads were invalidated and their results cannot be reused.
+            }
+
+            foreach (Action handler in BridgeChanged?.GetInvocationList() ?? [])
+            {
+                try { handler(); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            }
+        }
 
         /// <summary>
         /// Gets a module generation token so a composite producer cannot enqueue obsolete work after maintenance.

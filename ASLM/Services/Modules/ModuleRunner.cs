@@ -141,6 +141,11 @@ namespace ASLM.Services.Modules
         private sealed class ModuleRun
         {
             /// <summary>
+            /// Identifies the running instance to the loopback download inventory endpoint.
+            /// </summary>
+            public string DownloadInventoryToken { get; } = Guid.NewGuid().ToString("N");
+
+            /// <summary>
             /// Cancelled to stop the run; cancels pending command creation as well as existing processes.
             /// </summary>
             public CancellationTokenSource Stop { get; } = new();
@@ -653,6 +658,26 @@ namespace ASLM.Services.Modules
 
                 return results;
             }
+        }
+
+        /// <summary>
+        /// Resolves an inventory credential to its live module and the token that ends its run.
+        /// </summary>
+        internal (ModuleConfig Module, CancellationToken Stop)? GetDownloadInventoryCaller(string? token)
+        {
+            if (string.IsNullOrEmpty(token)) return null;
+            lock (_processLock)
+            {
+                foreach (var (path, run) in _runs)
+                {
+                    if (run.DownloadInventoryToken != token || run.Stop.IsCancellationRequested ||
+                        !_runningModules.TryGetValue(path, out var module) ||
+                        !_runningProcesses.TryGetValue(path, out var processes) ||
+                        !processes.Any(IsProcessRunning)) continue;
+                    return (module, run.Stop.Token);
+                }
+            }
+            return null;
         }
 
         /// <summary>
@@ -1179,7 +1204,12 @@ namespace ASLM.Services.Modules
                     ct.ThrowIfCancellationRequested();
                     ObjectDisposedException.ThrowIf(_disposed, this);
                     if (trackProcess && _runs.TryGetValue(module.SourcePath, out run))
+                    {
                         run.Stop.Token.ThrowIfCancellationRequested();
+                        if (module.DownloadsBridge?.IsConfigured == true &&
+                            psi.Environment.ContainsKey("ASLM_MODULE_INTEROP_BASE_URL"))
+                            psi.Environment["ASLM_DOWNLOAD_INVENTORY_TOKEN"] = run.DownloadInventoryToken;
+                    }
                     if (!StartProcess(process))
                     {
                         log.Report("Failed to start process.");

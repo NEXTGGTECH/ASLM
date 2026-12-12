@@ -222,6 +222,29 @@ namespace ASLM.Tests.Services.Downloads
         }
 
         /// <summary>
+        /// Verifies that an Ollama target follows a declared custom models setting while ordinary files use its bucket.
+        /// </summary>
+        [Fact]
+        public void ResolveOllamaModelsDirectory_follows_the_declared_setting()
+        {
+            using var graph = new TestServiceGraph();
+            var module = CreateBridgeModule(graph);
+            var customPath = Path.Combine(graph.Root.Root, "alternate");
+            module.DownloadsBridge!.Targets["models-target"].ModelsSetting = "provider-models";
+            var setting = new ModuleSetting
+            {
+                Key = "provider-models", Type = "models", UseCustomValue = true, Value = customPath
+            };
+            module.Settings.Add(setting);
+
+            graph.Downloads.ResolveOllamaModelsDirectory(module, "models-target").Should().Be(customPath);
+            var managedPath = graph.Downloads.ResolveTargetDirectory(module, "models-target");
+            managedPath.Should().NotBe(customPath);
+            setting.UseCustomValue = false;
+            graph.Downloads.ResolveOllamaModelsDirectory(module, "models-target").Should().Be(managedPath);
+        }
+
+        /// <summary>
         /// Verifies that relative paths resolve below the root only when they stay inside it, that traversal paths
         /// are rejected and that an absolute path is always rejected.
         /// </summary>

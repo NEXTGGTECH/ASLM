@@ -153,8 +153,7 @@ namespace ASLM.Services.Downloads
         /// <summary>
         /// Returns the latest rate for a catalog variant while it is downloading.
         /// </summary>
-        internal double? GetTransferSpeed(string resourceKey) =>
-            _downloadQueue.GetTransferSpeed("resource:" + resourceKey);
+        internal double? GetTransferSpeed(string operationKey) => _downloadQueue.GetTransferSpeed(operationKey);
 
         /// <summary>
         /// Resolves the resource key that identifies an operation: the selected variant, else the item's default
@@ -165,20 +164,26 @@ namespace ASLM.Services.Downloads
                 : !string.IsNullOrWhiteSpace(item.DefaultVariantResourceKey) ? item.DefaultVariantResourceKey : item.ResourceKey;
 
         /// <summary>
+        /// Identifies a queued operation within its merged catalog group.
+        /// </summary>
+        internal static string GetOperationKey(string groupKey, string resourceKey) =>
+            $"resource:{groupKey.Length}:{groupKey}{resourceKey}";
+
+        /// <summary>
         /// Returns whether an install or removal for the selected variant is queued or running.
         /// </summary>
         public bool IsPending(DownloadCatalogItem item, DownloadCatalogVariant? variant) =>
-            _downloadQueue.Contains("resource:" + GetResourceKey(item, variant));
+            _downloadQueue.Contains(GetOperationKey(item.GroupKey, GetResourceKey(item, variant)));
 
         /// <summary>
         /// Returns the queue phase of the operation for one resource key, or null when none is pending.
         /// </summary>
-        public DownloadOperationState? GetState(string resourceKey) => _downloadQueue.GetState("resource:" + resourceKey);
+        public DownloadOperationState? GetState(string operationKey) => _downloadQueue.GetState(operationKey);
 
         /// <summary>
         /// Requests cancellation of the pending operation for one resource key.
         /// </summary>
-        public void Cancel(string resourceKey) => _downloadQueue.Cancel("resource:" + resourceKey);
+        public void Cancel(string operationKey) => _downloadQueue.Cancel(operationKey);
 
 
         // Install
@@ -196,7 +201,7 @@ namespace ASLM.Services.Downloads
             DownloadCatalogVariant? selectedVariant,
             IProgress<string>? log = null,
             CancellationToken ct = default)
-            => _downloadQueue.EnqueueOperationAsync("resource:" + GetResourceKey(item, selectedVariant),
+            => _downloadQueue.EnqueueOperationAsync(GetOperationKey(item.GroupKey, GetResourceKey(item, selectedVariant)),
                 cancellation => InstallCoreAsync(item, selectedVariant, log, cancellation), ct);
 
         /// <summary>
@@ -237,7 +242,7 @@ namespace ASLM.Services.Downloads
             {
                 // Try each source in order until its install manifest executes successfully.
                 var lastError = "No module source produced an install manifest.";
-                foreach (var source in item.Sources)
+                foreach (var source in selectedVariant is { Sources.Count: > 0 } ? selectedVariant.Sources : item.Sources)
                 {
                     ct.ThrowIfCancellationRequested();
 
@@ -277,7 +282,8 @@ namespace ASLM.Services.Downloads
                     try
                     {
                         log?.Report($"Installing {effectiveTitle} via {module.Name}...");
-                        await ExecuteManifestAsync(module, manifest, operationKey, log, ct, "resource:" + selectedResourceKey);
+                        await ExecuteManifestAsync(module, manifest, operationKey, log, ct,
+                            GetOperationKey(item.GroupKey, selectedResourceKey));
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
@@ -293,7 +299,8 @@ namespace ASLM.Services.Downloads
                     cancellation.BeginCommit();
                     _notifications.DisableDownloadCancellation(operationKey);
                     var version = !string.IsNullOrWhiteSpace(manifest.Version) ? manifest.Version : item.Version;
-                    await _stateStore.MarkInstalledAsync(selectedResourceKey, version, module.Id);
+                    await _stateStore.MarkInstalledAsync(module.Id, source.CategoryId, selectedResourceKey, version);
+                    await _bridge.InvalidateCatalogAsync(module.SourcePath);
 
                     var message = string.IsNullOrWhiteSpace(version)
                         ? $"{effectiveTitle} installed successfully."
@@ -337,7 +344,7 @@ namespace ASLM.Services.Downloads
             DownloadCatalogVariant? selectedVariant,
             IProgress<string>? log = null,
             CancellationToken ct = default)
-            => _downloadQueue.EnqueueAsync("resource:" + GetResourceKey(item, selectedVariant),
+            => _downloadQueue.EnqueueAsync(GetOperationKey(item.GroupKey, GetResourceKey(item, selectedVariant)),
                 token => UninstallCoreAsync(item, selectedVariant, log, token), ct, removal: true);
 
         /// <summary>
@@ -375,9 +382,12 @@ namespace ASLM.Services.Downloads
             // The last failure is reported if no source succeeds.
             var lastError = "No module source produced an uninstall manifest.";
 
-            foreach (var source in item.Sources)
+            var sources = selectedVariant is { Sources.Count: > 0 } ? selectedVariant.Sources : item.Sources;
+            foreach (var source in sources)
             {
                 ct.ThrowIfCancellationRequested();
+                if (_stateStore.GetResourceState(source.ModuleId, source.CategoryId, selectedResourceKey)?.Installed != true)
+                    continue;
 
                 // Load the manifest of the module behind this source; try the next source when it is gone.
                 var module = await _moduleInstaller.LoadModuleConfig(source.ModuleSourcePath);
@@ -429,7 +439,8 @@ namespace ASLM.Services.Downloads
                     log?.Report($"Removing {effectiveTitle} via {module.Name}...");
 
                     await ExecuteManifestAsync(module, manifest, operationKey, log, ct);
-                    await _stateStore.MarkUninstalledAsync(selectedResourceKey);
+                    await _stateStore.MarkUninstalledAsync(module.Id, source.CategoryId, selectedResourceKey);
+                    await _bridge.InvalidateCatalogAsync(module.SourcePath);
 
                     var message = $"{effectiveTitle} removed successfully.";
                     log?.Report(message);
@@ -862,7 +873,7 @@ namespace ASLM.Services.Downloads
                 throw new InvalidOperationException("ollama_pull action is missing targetRef.");
             }
 
-            var modelsDirectory = ResolveTargetDirectory(module, targetRef);
+            var modelsDirectory = ResolveOllamaModelsDirectory(module, targetRef);
             Directory.CreateDirectory(modelsDirectory);
 
             var port = AllocateLocalPort();
@@ -917,7 +928,7 @@ namespace ASLM.Services.Downloads
                 throw new InvalidOperationException("ollama_remove action is missing targetRef.");
             }
 
-            var modelsDirectory = ResolveTargetDirectory(module, targetRef);
+            var modelsDirectory = ResolveOllamaModelsDirectory(module, targetRef);
             Directory.CreateDirectory(modelsDirectory);
 
             var port = AllocateLocalPort();
@@ -1349,6 +1360,30 @@ namespace ASLM.Services.Downloads
             return !string.IsNullOrWhiteSpace(action.TargetRef)
                 ? action.TargetRef
                 : manifest.TargetRef;
+        }
+
+        /// <summary>
+        /// Uses the engine's user-selected model directory when the module target specifies a models setting.
+        /// </summary>
+        internal string ResolveOllamaModelsDirectory(ModuleConfig module, string targetRef)
+        {
+            var managed = ResolveTargetDirectory(module, targetRef);
+            var target = module.DownloadsBridge!.Targets[targetRef];
+            if (string.IsNullOrWhiteSpace(target.ModelsSetting)) return managed;
+
+            if (!target.Root.Equals("models", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Target '{targetRef}' must use the models root to override its directory.");
+            var setting = module.Settings.FirstOrDefault(candidate =>
+                candidate.NormalizedType == "models" &&
+                candidate.Key.Equals(target.ModelsSetting, StringComparison.OrdinalIgnoreCase));
+            if (setting == null)
+                throw new InvalidOperationException($"Target '{targetRef}' does not reference a declared models setting.");
+            if (!setting.UseCustomValue) return managed;
+
+            var path = (setting.Value ?? setting.Default)?.ToString();
+            if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+                throw new InvalidOperationException($"The custom models directory for '{targetRef}' must be an absolute path.");
+            return Path.GetFullPath(path);
         }
 
         /// <summary>

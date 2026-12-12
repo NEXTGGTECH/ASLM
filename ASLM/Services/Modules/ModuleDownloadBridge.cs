@@ -129,6 +129,12 @@ namespace ASLM.Services.Modules
         // Bridge operations
 
         /// <summary>
+        /// Discards cached catalog and detail responses after the provider's installed resources change.
+        /// </summary>
+        internal Task InvalidateCatalogAsync(string sourcePath) =>
+            _preparation?.InvalidateBridgeAsync(sourcePath) ?? Task.CompletedTask;
+
+        /// <summary>
         /// Returns the categories exposed by one module bridge.
         /// A module without a configured bridge has no categories. When the bridge does not support
         /// <c>list_categories</c>, the categories declared statically in the manifest are returned without

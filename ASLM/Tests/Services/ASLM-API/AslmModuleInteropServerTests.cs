@@ -49,7 +49,8 @@ namespace ASLM.Tests.Services.API
                 TestLoggerFactory.Create<AslmMirrorServer>());
             _server = new AslmModuleInteropServer(_graph.AppData, _graph.Ports, _mirror, _graph.Installer,
                 _graph.Runner, _graph.Coordinator, _graph.InteropHost,
-                TestLoggerFactory.Create<AslmModuleInteropServer>());
+                TestLoggerFactory.Create<AslmModuleInteropServer>(), _graph.DownloadState, _graph.Queue,
+                _graph.Bridge, _graph.Notifications);
         }
 
         /// <summary>
@@ -188,6 +189,64 @@ namespace ASLM.Tests.Services.API
             {
                 await _graph.Runner.StopModuleAsync(module.SourcePath);
             }
+        }
+
+
+        // Download inventory
+
+        /// <summary>
+        /// Verifies that a running bridge can mark resources in its own category and that the credential is required.
+        /// </summary>
+        [Fact]
+        public async Task Download_inventory_is_scoped_to_the_running_provider()
+        {
+            await _server.StartAsync();
+            var module = CreateRunnableModule();
+            module.ModuleInterop = new ModuleInteropManifest { Client = new ModuleInteropClientConfig { Enabled = true } };
+            module.DownloadsBridge = new ModuleDownloadsBridge
+            {
+                EntryPoint = "bridge",
+                Categories = [new ModuleDownloadBridgeCategory { Id = "custom-assets" }]
+            };
+            var moduleFolder = Path.GetDirectoryName(module.SourcePath)!;
+            var credentialPath = Path.Combine(moduleFolder, "credential.txt");
+            File.WriteAllText(Path.Combine(moduleFolder, "run.ps1"), """
+                $scratch = Join-Path $PSScriptRoot 'credential.tmp'
+                [IO.File]::WriteAllText($scratch, $env:ASLM_DOWNLOAD_INVENTORY_TOKEN)
+                [IO.File]::Move($scratch, (Join-Path $PSScriptRoot 'credential.txt'))
+                Start-Sleep -Seconds 60
+                """);
+
+            (await _graph.Runner.ExecuteRunAsync(module, new SilentProgress(), CancellationToken.None)).Should().BeTrue();
+            try
+            {
+                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                while (!File.Exists(credentialPath)) await Task.Delay(20, deadline.Token);
+                var credential = await File.ReadAllTextAsync(credentialPath, deadline.Token);
+                credential.Should().NotBeNullOrWhiteSpace();
+
+                var payload = JsonSerializer.Serialize(new
+                {
+                    observedAtUtc = DateTimeOffset.UtcNow,
+                    categories = new Dictionary<string, string[]> { ["custom-assets"] = ["sample:v2"] },
+                    complete = true
+                });
+                using var denied = await _client.PostAsync(_server.BaseUrl + "v1/downloads/inventory",
+                    new StringContent(payload, Encoding.UTF8, "application/json"), deadline.Token);
+                denied.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+                using var request = new HttpRequestMessage(HttpMethod.Post, _server.BaseUrl + "v1/downloads/inventory")
+                {
+                    Content = new StringContent(payload, Encoding.UTF8, "application/json")
+                };
+                request.Headers.Add("X-ASLM-Download-Inventory", credential);
+                using var accepted = await _client.SendAsync(request, deadline.Token);
+                (await accepted.Content.ReadAsStringAsync(deadline.Token)).Should().Contain("\"added\":1");
+                accepted.StatusCode.Should().Be(HttpStatusCode.OK);
+                _graph.DownloadState.GetResourceState(module.Id, "custom-assets", "sample:v2")!.Installed.Should().BeTrue();
+                _graph.DownloadState.GetResourceState("another-module", "custom-assets", "sample:v2").Should().BeNull();
+            }
+            finally { await _graph.Runner.StopModuleAsync(module.SourcePath); }
         }
 
 

@@ -486,7 +486,7 @@ namespace ASLM.Services.Downloads
                 ModuleId = module.Id,
                 ModuleName = module.Name,
                 ModuleSourcePath = module.SourcePath,
-                CategoryId = string.IsNullOrWhiteSpace(item.CategoryId) ? category.Id : item.CategoryId,
+                CategoryId = category.Id,
                 Details = item.Details ?? [],
                 Tags = item.Tags ?? []
             });
@@ -501,7 +501,7 @@ namespace ASLM.Services.Downloads
             var variantKey = !string.IsNullOrWhiteSpace(item.DefaultVariantResourceKey)
                 ? item.DefaultVariantResourceKey
                 : item.ResourceKey;
-            var persistedState = _stateStore.GetResourceState(variantKey);
+            var persistedState = _stateStore.GetResourceState(item.Sources, variantKey);
 
             return new DownloadCatalogItemDetail
             {
@@ -525,7 +525,8 @@ namespace ASLM.Services.Downloads
                         Summary = item.Summary,
                         HomepageUrl = item.HomepageUrl,
                         SortOrder = 0,
-                        Installed = persistedState?.Installed == true
+                        Installed = persistedState?.Installed == true,
+                        Sources = item.Sources
                     }
                 ]
             };
@@ -942,9 +943,9 @@ namespace ASLM.Services.Downloads
             public DownloadCatalogItem ToItem(DownloadStateStore stateStore)
             {
                 // Order the sources deterministically, then build the item from the merged fields and installation state.
-                var persistedState = stateStore.GetResourceState(GetPrimaryStateKey(this));
                 var sources = Sources.OrderBy(source => source.ModuleSourcePath, StringComparer.Ordinal)
                     .ThenBy(source => source.CategoryId, StringComparer.Ordinal).ToList();
+                var persistedState = stateStore.GetResourceState(sources, GetPrimaryStateKey(this));
 
                 return new DownloadCatalogItem
                 {
@@ -1139,6 +1140,7 @@ namespace ASLM.Services.Downloads
                     {
                         existingVariant.Merge(variant);
                     }
+                    existingVariant.Sources.Add(source);
                 }
 
                 // Blocks merge by stable id first, then by title when the source omits an id.
@@ -1183,15 +1185,17 @@ namespace ASLM.Services.Downloads
                 // Keep one synthetic variant so install flows still work when no explicit variants were returned.
                 if (variants.Count == 0)
                 {
-                    var fallbackState = stateStore.GetResourceState(!string.IsNullOrWhiteSpace(DefaultVariantResourceKey) ? DefaultVariantResourceKey : ResourceKey);
+                    var variantKey = !string.IsNullOrWhiteSpace(DefaultVariantResourceKey) ? DefaultVariantResourceKey : ResourceKey;
+                    var fallbackState = stateStore.GetResourceState(_sources, variantKey);
                     variants.Add(new DownloadCatalogVariant
                     {
-                        ResourceKey = !string.IsNullOrWhiteSpace(DefaultVariantResourceKey) ? DefaultVariantResourceKey : ResourceKey,
+                        ResourceKey = variantKey,
                         Title = Title,
                         Summary = Summary,
                         HomepageUrl = HomepageUrl,
                         SortOrder = 0,
-                        Installed = fallbackState?.Installed == true
+                        Installed = fallbackState?.Installed == true,
+                        Sources = _sources
                     });
                 }
 
@@ -1286,6 +1290,11 @@ namespace ASLM.Services.Downloads
             /// </summary>
             public int SortOrder { get; private set; }
 
+            /// <summary>
+            /// Collects only the module categories that offered this variant.
+            /// </summary>
+            public List<DownloadCatalogItemSource> Sources { get; } = [];
+
 
             // Merging
 
@@ -1331,7 +1340,7 @@ namespace ASLM.Services.Downloads
             /// <param name="stateStore">Persisted state used to mark the variant as installed.</param>
             public DownloadCatalogVariant ToVariant(DownloadStateStore stateStore)
             {
-                var persistedState = stateStore.GetResourceState(ResourceKey);
+                var persistedState = stateStore.GetResourceState(Sources, ResourceKey);
                 return new DownloadCatalogVariant
                 {
                     ResourceKey = ResourceKey,
@@ -1341,7 +1350,8 @@ namespace ASLM.Services.Downloads
                     HasSize = HasSize,
                     HomepageUrl = HomepageUrl,
                     SortOrder = SortOrder,
-                    Installed = persistedState?.Installed == true
+                    Installed = persistedState?.Installed == true,
+                    Sources = Sources
                 };
             }
         }
