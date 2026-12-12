@@ -17,13 +17,9 @@ namespace ASLM.Installer.Uninstaller
         [STAThread]
         private static int Main(string[] args)
         {
-            // Task dialogs need visual styles, and their asynchronous page handlers continue on this thread through
-            // the Windows Forms synchronization context.
-            ApplicationConfiguration.Initialize();
-            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-
             try
             {
+                using var apartment = new ComApartment();
                 return Run(args) ? 0 : 1;
             }
             catch (Exception ex)

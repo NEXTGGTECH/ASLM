@@ -2,10 +2,12 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+		<WindowsSdkPackageVersion>10.0.19041.87</WindowsSdkPackageVersion>
 		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
 		<RootNamespace>ASLM.Installer.Tests</RootNamespace>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<IsPackable>false</IsPackable>
 		<IsTestProject>true</IsTestProject>
 
@@ -19,11 +21,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="FluentAssertions" Version="8.8.0" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.41" />
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+		<PackageReference Include="FluentAssertions" Version="8.11.0" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
 		<PackageReference Include="xunit" Version="2.9.3" />
-		<PackageReference Include="xunit.runner.visualstudio" Version="3.1.4">
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
@@ -37,6 +39,7 @@
 		<Compile Include="..\Installer-Bootstrapper\Program.cs" Link="Installer-Bootstrapper\Program.cs" />
 		<Compile Include="..\Shared\AppRegistration.cs" Link="Shared\AppRegistration.cs" />
 		<Compile Include="..\Uninstaller\UninstallerLaunch.cs" Link="Uninstaller\UninstallerLaunch.cs" />
+		<Compile Include="..\Uninstaller\Services\ShellShortcut.cs" Link="Uninstaller\ShellShortcut.cs" />
 		<Compile Include="..\Uninstaller\Services\UninstallerService.cs" Link="Uninstaller\UninstallerService.cs" />
 		<Compile Include="..\Uninstaller\Services\UninstallerService.Processes.cs" Link="Uninstaller\UninstallerService.Processes.cs" />
 		<Compile Include="..\Uninstaller\Services\UninstallerService.Removal.cs" Link="Uninstaller\UninstallerService.Removal.cs" />

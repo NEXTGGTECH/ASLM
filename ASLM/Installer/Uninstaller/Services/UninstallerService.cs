@@ -1,6 +1,5 @@
 // Copyright NEXTGGTECH. Apache License 2.0.
 
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -315,7 +314,7 @@ namespace ASLM.Installer.Uninstaller
             try
             {
                 using var stream = File.OpenRead(manifestPath);
-                manifest = JsonSerializer.Deserialize<InstallManifestData>(stream);
+                manifest = JsonSerializer.Deserialize(stream, InstallManifestJsonContext.Default.InstallManifestData);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
@@ -521,68 +520,8 @@ namespace ASLM.Installer.Uninstaller
                 return [];
             }
 
-            // Read the targets through late-bound COM calls to WScript.Shell, as the installer does to create them.
-            var shellType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType is null)
-            {
-                return [];
-            }
-
-            var shell = Activator.CreateInstance(shellType);
-            try
-            {
-                return existing
-                    .Where(path => IsSamePath(ReadShortcutTarget(shellType, shell, path), launcherPath))
-                    .ToList();
-            }
-            finally
-            {
-                ReleaseComObject(shell);
-            }
-        }
-
-        /// <summary>
-        /// Reads the target path of one shortcut, or returns null when the shortcut cannot be read.
-        /// </summary>
-        private static string? ReadShortcutTarget(Type shellType, object? shell, string shortcutPath)
-        {
-            object? shortcut = null;
-            try
-            {
-                shortcut = shellType.InvokeMember(
-                    "CreateShortcut",
-                    BindingFlags.InvokeMethod,
-                    binder: null,
-                    target: shell,
-                    args: [shortcutPath]);
-
-                return shortcut?.GetType().InvokeMember(
-                    "TargetPath",
-                    BindingFlags.GetProperty,
-                    binder: null,
-                    target: shortcut,
-                    args: []) as string;
-            }
-            catch (Exception ex) when (ex is TargetInvocationException or COMException)
-            {
-                // A damaged shortcut cannot be attributed to the Launcher, so it is left alone.
-                return null;
-            }
-            finally
-            {
-                ReleaseComObject(shortcut);
-            }
-        }
-
-        /// <summary>
-        /// Releases a COM object created by the late-bound shortcut calls.
-        /// </summary>
-        private static void ReleaseComObject(object? instance)
-        {
-            if (instance is not null && Marshal.IsComObject(instance))
-            {
-                Marshal.FinalReleaseComObject(instance);
-            }
+            using var apartment = new ComApartment();
+            return existing.Where(path => IsSamePath(ShellShortcut.ReadTarget(path), launcherPath)).ToList();
         }
 
 
@@ -684,6 +623,15 @@ namespace ASLM.Installer.Uninstaller
 
 
         // Install manifest
+        /// <summary>
+        /// Provides metadata for reading the install manifest in both managed and Native AOT builds.
+        /// </summary>
+        [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
+        [JsonSerializable(typeof(InstallManifestData))]
+        private sealed partial class InstallManifestJsonContext : JsonSerializerContext
+        {
+        }
+
 
         /// <summary>
         /// Fields of the install manifest that the uninstaller reads; the installer writes them in camel case.

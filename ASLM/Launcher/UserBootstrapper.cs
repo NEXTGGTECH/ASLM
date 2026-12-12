@@ -105,10 +105,11 @@ internal static class UserBootstrapper
             // Store only the launcher path as compact JSON; the patcher reads it back when restarting.
             Directory.CreateDirectory(userAppDir);
             var refPath = Path.Combine(userAppDir, LauncherRefFileName);
-            var json = JsonSerializer.Serialize(
-                new { launcherPath = launcherExePath },
-                new JsonSerializerOptions { WriteIndented = false });
-            File.WriteAllText(refPath, json);
+            using var stream = File.Create(refPath);
+            using var writer = new Utf8JsonWriter(stream);
+            writer.WriteStartObject();
+            writer.WriteString("launcherPath", launcherExePath);
+            writer.WriteEndObject();
         }
         catch
         {

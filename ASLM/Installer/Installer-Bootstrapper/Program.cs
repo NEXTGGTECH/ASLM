@@ -3,6 +3,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace ASLM.Installer.Bootstrapper
 {
@@ -32,6 +33,11 @@ namespace ASLM.Installer.Bootstrapper
         /// Environment variable through which the installer UI receives the path of the extracted payload.
         /// </summary>
         private const string PayloadEnvironmentVariable = "ASLM_INSTALLER_PAYLOAD_PATH";
+
+        /// <summary>
+        /// Displays the error icon in a native message box.
+        /// </summary>
+        private const uint MessageBoxErrorIcon = 0x10;
 
 
         // Process startup
@@ -212,17 +218,19 @@ namespace ASLM.Installer.Bootstrapper
         {
             try
             {
-                System.Windows.Forms.MessageBox.Show(
-                    ex.Message,
-                    "ASLM Installer",
-                    System.Windows.Forms.MessageBoxButtons.OK,
-                    System.Windows.Forms.MessageBoxIcon.Error);
+                MessageBox(0, ex.Message, "ASLM Installer", MessageBoxErrorIcon);
             }
             catch
             {
                 // WinExe applications have no console by default, so secondary reporting is optional.
             }
         }
+
+        /// <summary>
+        /// Displays a system message box even when extracting the installer UI failed.
+        /// </summary>
+        [DllImport("user32.dll", EntryPoint = "MessageBoxW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern int MessageBox(nint window, string text, string caption, uint flags);
 
         /// <summary>
         /// Removes the temporary extraction directory when the UI exits.

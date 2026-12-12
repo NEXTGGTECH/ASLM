@@ -1260,6 +1260,11 @@ namespace ASLM.Models
         /// Whether the persisted download state marks this variant as installed.
         /// </summary>
         public bool Installed { get; set; }
+
+        /// <summary>
+        /// Module categories that supply this variant.
+        /// </summary>
+        public List<DownloadCatalogItemSource> Sources { get; set; } = [];
     }
 
     /// <summary>
@@ -1348,33 +1353,11 @@ namespace ASLM.Models
     public class DownloadCatalogStateFile
     {
         /// <summary>
-        /// Installation state of each shared resource, keyed by resource key and compared case-insensitively.
+        /// Installation state indexed by module id, category id and resource key.
         /// </summary>
         [JsonPropertyName("resources")]
-        public Dictionary<string, DownloadCatalogResourceState> Resources { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// Restores nested state collections after JSON deserialization.
-        /// </summary>
-        public void Normalize()
-        {
-            Resources ??= new(StringComparer.OrdinalIgnoreCase);
-
-            // Rebuild the map without blank keys or null states, trimming the remaining keys.
-            var normalized = new Dictionary<string, DownloadCatalogResourceState>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (key, state) in Resources)
-            {
-                if (string.IsNullOrWhiteSpace(key) || state == null)
-                {
-                    continue;
-                }
-
-                state.Normalize();
-                normalized[key.Trim()] = state;
-            }
-
-            Resources = normalized;
-        }
+        public Dictionary<string, Dictionary<string, Dictionary<string, DownloadCatalogResourceState>>> Resources
+            { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -1401,19 +1384,12 @@ namespace ASLM.Models
         public string? LastInstalledUtc { get; set; }
 
         /// <summary>
-        /// Identifier of the module that performed the installation, or null when it is unknown.
-        /// </summary>
-        [JsonPropertyName("providerModuleId")]
-        public string? ProviderModuleId { get; set; }
-
-        /// <summary>
         /// Normalizes optional text values after JSON deserialization.
         /// </summary>
         public void Normalize()
         {
             InstalledVersion = string.IsNullOrWhiteSpace(InstalledVersion) ? null : InstalledVersion;
             LastInstalledUtc = string.IsNullOrWhiteSpace(LastInstalledUtc) ? null : LastInstalledUtc;
-            ProviderModuleId = string.IsNullOrWhiteSpace(ProviderModuleId) ? null : ProviderModuleId;
         }
     }
 

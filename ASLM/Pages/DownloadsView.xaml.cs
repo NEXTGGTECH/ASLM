@@ -329,7 +329,7 @@ namespace ASLM.Pages
             BridgeContent.CancelRequested += (_, _) =>
             {
                 if (_selectedItem != null && _selectedVariant != null)
-                    _installer.Cancel(DownloadInstaller.GetResourceKey(_selectedItem.Item, _selectedVariant.Variant));
+                    _installer.Cancel(_selectedVariant.OperationKey);
             };
             BridgeContent.VariantSelectorToggleRequested += OnVariantSelectorToggleRequested;
 
@@ -467,7 +467,7 @@ namespace ASLM.Pages
         /// Whether the selected variant is being installed, either requested here or pending in the installer.
         /// </summary>
         public bool IsInstalling => _selectedItem != null && _selectedVariant != null &&
-            (_pendingResourceKeys.Contains(DownloadInstaller.GetResourceKey(_selectedItem.Item, _selectedVariant.Variant)) ||
+            (_pendingResourceKeys.Contains(_selectedVariant.OperationKey) ||
              _installer.IsPending(_selectedItem.Item, _selectedVariant.Variant));
 
         /// <summary>
@@ -752,9 +752,15 @@ namespace ASLM.Pages
         private Task EnsureCatalogAsync()
         {
             if (_openingTask is { IsCompleted: false }) return _openingTask;
-            if (_catalogLoaded && _loadedCatalogRevision == _catalogRevision) return Task.CompletedTask;
+            if (_catalogLoaded && _loadedCatalogRevision == _catalogRevision &&
+                _loadedBridgeRevision == (_catalog.Preparation?.BridgeRevision ?? 0)) return Task.CompletedTask;
             return _openingTask = RefreshPreparedCatalogAsync();
         }
+
+        /// <summary>
+        /// Tracks the bridge cache revision used by the last catalog load.
+        /// </summary>
+        private long _loadedBridgeRevision;
 
         /// <summary>
         /// Loads initial lists into their persistent host without coupling their lifetime to visibility.
@@ -765,11 +771,16 @@ namespace ASLM.Pages
             do
             {
                 var revision = _catalogRevision;
-                await Task.WhenAll(ModulesContent.RefreshAsync(), LoadCatalogAsync(
+                var bridgeRevision = _catalog.Preparation?.BridgeRevision ?? 0;
+                var modules = _catalogLoaded && _loadedCatalogRevision == revision
+                    ? Task.CompletedTask : ModulesContent.RefreshAsync();
+                await Task.WhenAll(modules, LoadCatalogAsync(
                     preferCached: true, forceRefresh: false, preserveSelection: true,
                     showBusyIndicator: Categories.Count == 0, silentRefresh: Categories.Count > 0));
                 _loadedCatalogRevision = revision;
-            } while (_loadedCatalogRevision != _catalogRevision);
+                _loadedBridgeRevision = bridgeRevision;
+            } while (_loadedCatalogRevision != _catalogRevision ||
+                _loadedBridgeRevision != (_catalog.Preparation?.BridgeRevision ?? 0));
         }
 
         /// <summary>
@@ -800,6 +811,8 @@ namespace ASLM.Pages
             {
                 _catalog.Preparation.Changed -= OnPreparedModuleChanged;
                 _catalog.Preparation.Changed += OnPreparedModuleChanged;
+                _catalog.Preparation.BridgeChanged -= OnBridgeChanged;
+                _catalog.Preparation.BridgeChanged += OnBridgeChanged;
             }
 
             // Unsubscribe before subscribing, so a repeated Loaded event cannot register the handler twice.
@@ -822,7 +835,11 @@ namespace ASLM.Pages
         /// </summary>
         private void OnUnloaded(object? sender, EventArgs e)
         {
-            if (_catalog.Preparation != null) _catalog.Preparation.Changed -= OnPreparedModuleChanged;
+            if (_catalog.Preparation != null)
+            {
+                _catalog.Preparation.Changed -= OnPreparedModuleChanged;
+                _catalog.Preparation.BridgeChanged -= OnBridgeChanged;
+            }
             _installer.OperationsChanged -= OnDownloadOperationsChanged;
             _installer.TransferSpeedChanged -= OnDownloadTransferSpeedChanged;
             DetachThemeHandlers();
@@ -842,7 +859,7 @@ namespace ASLM.Pages
             {
                 foreach (var variant in Variants)
                 {
-                    if (string.Equals(key, "resource:" + variant.Variant.ResourceKey, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(key, variant.OperationKey, StringComparison.OrdinalIgnoreCase))
                     {
                         variant.RefreshStatusText();
                     }
@@ -981,8 +998,7 @@ namespace ASLM.Pages
 
                         // A shared category's other providers may still contribute filters.
                         if (retainedKeys != null)
-                            state.FilterKeys.RemoveWhere(key => !category.Filters.Any(filter =>
-                                string.Equals(filter.Key, key, StringComparison.OrdinalIgnoreCase)));
+                            ReconcileFilterSelection(state.FilterKeys, category.Filters);
                     }
 
                     var firstActiveUpdate = currentCategories.Any(category =>
@@ -990,6 +1006,7 @@ namespace ASLM.Pages
                         !appliedCategories.Contains(category.GroupKey));
                     var previousVariantKey = preserveSelection ? _selectedVariant?.Variant.ResourceKey : null;
                     var activeChanged = ApplyCategories(currentCategories, retainedKeys, preserveSelection);
+                    UpdateFilterSelectionStates();
                     appliedCategories.UnionWith(currentCategories.Select(category => category.GroupKey));
 
                     if ((activeChanged || firstActiveUpdate) && _selectedItem != null && !IsInternalModulesSelected)
@@ -1069,6 +1086,15 @@ namespace ASLM.Pages
                 await EnsureCatalogAsync();
             });
         }
+
+        /// <summary>
+        /// Refreshes the open catalog after a bridge invalidation and defers closed views until reopening.
+        /// </summary>
+        private void OnBridgeChanged() => MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            _detailRefreshCts?.Cancel();
+            if (_isDownloadsOpen) await EnsureCatalogAsync();
+        });
 
 
         // Catalog snapshot
@@ -1252,6 +1278,18 @@ namespace ASLM.Pages
 
 
         // Filter selection
+
+        /// <summary>
+        /// Drops unavailable filters and restores the provider's default sort when no current sort remains.
+        /// </summary>
+        private static void ReconcileFilterSelection(HashSet<string> selectedKeys, List<DownloadCatalogFilter> filters)
+        {
+            selectedKeys.IntersectWith(filters.Select(filter => filter.Key));
+            var sorts = filters.Where(filter => string.Equals(filter.Kind, "sort", StringComparison.OrdinalIgnoreCase));
+            if (!sorts.Any(filter => selectedKeys.Contains(filter.Key)) &&
+                sorts.FirstOrDefault(filter => filter.Selected) is { } defaultSort)
+                selectedKeys.Add(defaultSort.Key);
+        }
 
         /// <summary>
         /// Keeps sort filters single-select and capability filters multi-select.
@@ -1493,7 +1531,7 @@ namespace ASLM.Pages
             Variants.Clear();
             foreach (var variant in detail.Variants)
             {
-                Variants.Add(new DownloadVariantViewModel(variant, SelectVariant, _installer));
+                Variants.Add(new DownloadVariantViewModel(variant, detail.GroupKey, SelectVariant, _installer));
             }
 
             InfoBlocks.Clear();
@@ -1653,8 +1691,8 @@ namespace ASLM.Pages
             // Mark the variant as pending first, so the buttons switch to the busy state before the installer reports.
             var item = _selectedItem.Item;
             var variant = _selectedVariant.Variant;
-            var resourceKey = DownloadInstaller.GetResourceKey(item, variant);
-            _pendingResourceKeys.Add(resourceKey);
+            var operationKey = _selectedVariant.OperationKey;
+            _pendingResourceKeys.Add(operationKey);
 
             try
             {
@@ -1664,7 +1702,7 @@ namespace ASLM.Pages
                 var result = await installation;
                 if (result.Success)
                 {
-                    await LoadCatalogAsync(preferCached: true, forceRefresh: false, preserveSelection: true, showBusyIndicator: false, silentRefresh: false);
+                    await EnsureCatalogAsync();
                 }
             }
             catch (OperationCanceledException)
@@ -1678,7 +1716,7 @@ namespace ASLM.Pages
             finally
             {
                 // The installer's own state takes over once the pending marker is removed.
-                _pendingResourceKeys.Remove(resourceKey);
+                _pendingResourceKeys.Remove(operationKey);
                 RaiseVariantProperties();
             }
         }
@@ -1693,8 +1731,8 @@ namespace ASLM.Pages
             // Mark the variant as pending first, so the buttons switch to the busy state before the installer reports.
             var item = _selectedItem.Item;
             var variant = _selectedVariant.Variant;
-            var resourceKey = DownloadInstaller.GetResourceKey(item, variant);
-            _pendingResourceKeys.Add(resourceKey);
+            var operationKey = _selectedVariant.OperationKey;
+            _pendingResourceKeys.Add(operationKey);
 
             try
             {
@@ -1704,7 +1742,7 @@ namespace ASLM.Pages
                 var result = await removal;
                 if (result.Success)
                 {
-                    await LoadCatalogAsync(preferCached: true, forceRefresh: false, preserveSelection: true, showBusyIndicator: false, silentRefresh: false);
+                    await EnsureCatalogAsync();
                 }
             }
             catch (OperationCanceledException)
@@ -1718,7 +1756,7 @@ namespace ASLM.Pages
             finally
             {
                 // The installer's own state takes over once the pending marker is removed.
-                _pendingResourceKeys.Remove(resourceKey);
+                _pendingResourceKeys.Remove(operationKey);
                 RaiseVariantProperties();
             }
         }
@@ -2704,13 +2742,20 @@ namespace ASLM.Pages
             /// <summary>
             /// Binds one variant to its select action.
             /// </summary>
-            public DownloadVariantViewModel(DownloadCatalogVariant variant, Action<DownloadVariantViewModel?> selectAction, DownloadInstaller installer)
+            public DownloadVariantViewModel(DownloadCatalogVariant variant, string groupKey,
+                Action<DownloadVariantViewModel?> selectAction, DownloadInstaller installer)
             {
                 Variant = variant;
+                OperationKey = DownloadInstaller.GetOperationKey(groupKey, variant.ResourceKey);
                 _selectAction = selectAction;
                 _installer = installer;
                 SelectCommand = new Command(() => _selectAction(this));
             }
+
+            /// <summary>
+            /// Identifies this variant's operation within the merged category.
+            /// </summary>
+            internal string OperationKey { get; }
 
 
             // Bindable state
@@ -2748,21 +2793,21 @@ namespace ASLM.Pages
             /// <summary>
             /// Whether the variant is installed and the installer has no running operation for it.
             /// </summary>
-            public bool IsDownloaded => Variant.Installed && _installer.GetState(Variant.ResourceKey) == null;
+            public bool IsDownloaded => Variant.Installed && _installer.GetState(OperationKey) == null;
 
             /// <summary>
             /// Whether a status text is shown: the variant is installed or has a queued, running or removing operation.
             /// </summary>
-            public bool HasStatus => Variant.Installed || _installer.GetState(Variant.ResourceKey) != null;
+            public bool HasStatus => Variant.Installed || _installer.GetState(OperationKey) != null;
 
             /// <summary>
             /// Localized status: the state of the running operation, otherwise "downloaded" for an installed variant.
             /// </summary>
-            public string StatusText => _installer.GetState(Variant.ResourceKey) switch
+            public string StatusText => _installer.GetState(OperationKey) switch
             {
                 DownloadOperationState.Queued => L.Get(LocalizationKeys.Downloads_Queued),
                 DownloadOperationState.Running => DownloadTransferSpeedEstimator.AppendSpeed(
-                    L.Get(LocalizationKeys.Settings_Downloading), _installer.GetTransferSpeed(Variant.ResourceKey)),
+                    L.Get(LocalizationKeys.Settings_Downloading), _installer.GetTransferSpeed(OperationKey)),
                 DownloadOperationState.Removing => L.Get(LocalizationKeys.Modules_Removing),
                 _ => Variant.Installed ? DownloadedLabel : string.Empty
             };

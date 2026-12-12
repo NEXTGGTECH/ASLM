@@ -4,18 +4,20 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ASLM.Models;
 using Microsoft.Extensions.Logging;
+using CategoryMap = System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, ASLM.Models.DownloadCatalogResourceState>>;
+using ResourceMap = System.Collections.Generic.Dictionary<string, ASLM.Models.DownloadCatalogResourceState>;
 
 namespace ASLM.Services.Downloads
 {
     /// <summary>
-    /// Persists shared download catalog installation state to disk.
+    /// Persists the installation state of each download provider and category.
     /// </summary>
     public class DownloadStateStore
     {
         // Fields
 
         /// <summary>
-        /// Absolute path of the <c>ASLM_Downloads.json</c> state file.
+        /// Absolute path of the catalog installation state file.
         /// </summary>
         private readonly string _filePath;
 
@@ -25,12 +27,22 @@ namespace ASLM.Services.Downloads
         private readonly ILogger<DownloadStateStore> _logger;
 
         /// <summary>
-        /// Guards the in-memory state against concurrent access.
+        /// Serializes disk commits while allowing readers to see the last committed snapshot.
+        /// </summary>
+        private readonly SemaphoreSlim _writes = new(1, 1);
+
+        /// <summary>
+        /// Guards publication and initial loading of the state.
         /// </summary>
         private readonly object _lock = new();
 
         /// <summary>
-        /// JSON settings used to read and write the state file.
+        /// Records the latest accepted inventory or manual write for each provider.
+        /// </summary>
+        private readonly Dictionary<string, DateTimeOffset> _latestChanges = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// JSON settings for compact state entries with readable scope nesting.
         /// </summary>
         private readonly JsonSerializerOptions _jsonOptions = new()
         {
@@ -39,187 +51,288 @@ namespace ASLM.Services.Downloads
         };
 
         /// <summary>
-        /// In-memory copy of the state file, or null until the first access loads it.
+        /// Holds the last committed state, loaded on first use.
         /// </summary>
         private DownloadCatalogStateFile? _state;
 
 
-        // Initialization
+        // Initialization and state access
 
         /// <summary>
-        /// Creates the state store and resolves the on-disk storage path.
+        /// Resolves the shared state file under the application's data root.
         /// </summary>
-        /// <param name="logger">Logger that receives load and save failures.</param>
         public DownloadStateStore(ILogger<DownloadStateStore> logger)
         {
             _logger = logger;
-
-            var rootDir = GetRootDirectory();
-            _filePath = Path.Combine(rootDir, "Data", "App", "ASLM_Downloads.json");
+            _filePath = Path.Combine(AppRoot.Directory, "Data", "App", "ASLM_Downloads.json");
         }
-
-
-        // State access
 
         /// <summary>
-        /// Returns the persisted state for one resource, or null when the key is blank or the resource is unknown.
+        /// Looks up a resource in its provider category, including older entries without a category.
         /// </summary>
-        public DownloadCatalogResourceState? GetResourceState(string resourceKey)
+        internal DownloadCatalogResourceState? GetResourceState(string moduleId, string categoryId, string resourceKey)
         {
-            if (string.IsNullOrWhiteSpace(resourceKey))
-            {
-                return null;
-            }
-
-            lock (_lock)
-            {
-                var state = EnsureLoaded();
-                return state.Resources.TryGetValue(resourceKey, out var resourceState)
-                    ? resourceState
-                    : null;
-            }
+            var categories = GetState().Resources.GetValueOrDefault(moduleId);
+            return categories?.GetValueOrDefault(categoryId)?.GetValueOrDefault(resourceKey)
+                ?? categories?.GetValueOrDefault(string.Empty)?.GetValueOrDefault(resourceKey);
         }
+
+        /// <summary>
+        /// Finds an installed state among the sources that actually offer a merged resource.
+        /// </summary>
+        internal DownloadCatalogResourceState? GetResourceState(
+            IEnumerable<DownloadCatalogItemSource> sources, string resourceKey) =>
+            sources.Select(source => GetResourceState(source.ModuleId, source.CategoryId, resourceKey))
+                .FirstOrDefault(state => state?.Installed == true);
 
 
         // State writes
 
         /// <summary>
-        /// Marks one resource as installed and persists the change.
-        /// Blank version or provider values are stored as null.
+        /// Records a successful user-initiated installation under its resolved module category.
         /// </summary>
-        /// <param name="resourceKey">Key of the resource that was installed; a blank key is ignored.</param>
-        /// <param name="version">Installed version label.</param>
-        /// <param name="providerModuleId">Identifier of the module that installed the resource.</param>
-        public async Task MarkInstalledAsync(string resourceKey, string version, string providerModuleId)
+        internal Task MarkInstalledAsync(string moduleId, string categoryId, string resourceKey, string version) =>
+            MarkAsync(moduleId, categoryId, resourceKey, new DownloadCatalogResourceState
+            {
+                Installed = true,
+                InstalledVersion = string.IsNullOrWhiteSpace(version) ? null : version,
+                LastInstalledUtc = DateTime.UtcNow.ToString("o")
+            });
+
+        /// <summary>
+        /// Clears the selected category's installation mark after a successful removal.
+        /// </summary>
+        internal Task MarkUninstalledAsync(string moduleId, string categoryId, string resourceKey) =>
+            MarkAsync(moduleId, categoryId, resourceKey, new DownloadCatalogResourceState());
+
+        /// <summary>
+        /// Commits a user operation while preserving the other categories of its provider.
+        /// </summary>
+        private async Task MarkAsync(string moduleId, string categoryId, string resourceKey,
+            DownloadCatalogResourceState state)
         {
-            if (string.IsNullOrWhiteSpace(resourceKey))
+            await _writes.WaitAsync().ConfigureAwait(false);
+            try
             {
-                return;
+                var categories = CopyCategories(moduleId);
+                GetOrAddCategory(categories, categoryId)[resourceKey] = state;
+                if (categoryId.Length != 0 && categories.TryGetValue(string.Empty, out var previous))
+                    previous.Remove(resourceKey);
+                _latestChanges[moduleId] = DateTimeOffset.UtcNow;
+                await SaveAsync(moduleId, categories).ConfigureAwait(false);
             }
-
-            // Replace the entry in memory under the lock, then write the file.
-            lock (_lock)
+            catch (Exception ex)
             {
-                var state = EnsureLoaded();
-                state.Resources[resourceKey] = new DownloadCatalogResourceState
-                {
-                    Installed = true,
-                    InstalledVersion = string.IsNullOrWhiteSpace(version) ? null : version,
-                    LastInstalledUtc = DateTime.UtcNow.ToString("o"),
-                    ProviderModuleId = string.IsNullOrWhiteSpace(providerModuleId) ? null : providerModuleId
-                };
+                // The physical operation succeeded even when its state could not be persisted.
+                _logger.LogError(ex, "Failed to save download state for {ModuleId}.", moduleId);
             }
-
-            await SaveAsync();
+            finally { _writes.Release(); }
         }
 
         /// <summary>
-        /// Marks one resource as removed, clearing its version and provider, and persists the change.
+        /// Applies the observed installs and removals for the reported categories without running their actions.
         /// </summary>
-        /// <param name="resourceKey">Key of the resource that was removed; a blank key is ignored.</param>
-        public async Task MarkUninstalledAsync(string resourceKey)
+        internal async Task<DownloadInventoryChange?> ReconcileAsync(string moduleId,
+            IReadOnlyDictionary<string, HashSet<string>> inventory, bool complete, DateTimeOffset observedAtUtc,
+            CancellationToken ct)
         {
-            if (string.IsNullOrWhiteSpace(resourceKey))
+            await _writes.WaitAsync(ct).ConfigureAwait(false);
+            try
             {
-                return;
-            }
+                // Reject a snapshot superseded by a real operation or a more recent observation.
+                if (_latestChanges.TryGetValue(moduleId, out var latest) && latest >= observedAtUtc)
+                    return null;
 
-            // Overwrite the entry with a cleared not-installed state rather than removing the key.
-            lock (_lock)
-            {
-                var state = EnsureLoaded();
-                state.Resources[resourceKey] = new DownloadCatalogResourceState
+                var categories = CopyCategories(moduleId);
+                var legacy = categories.GetValueOrDefault(string.Empty);
+                var added = 0;
+                var removed = 0;
+                var migrated = false;
+                foreach (var (categoryId, observed) in inventory)
                 {
-                    Installed = false,
-                    InstalledVersion = null,
-                    LastInstalledUtc = null,
-                    ProviderModuleId = null
-                };
-            }
+                    var resources = GetOrAddCategory(categories, categoryId);
+                    foreach (var key in observed)
+                    {
+                        if (resources.GetValueOrDefault(key)?.Installed == true)
+                        {
+                            migrated |= legacy?.Remove(key) == true;
+                            continue;
+                        }
+                        if (legacy?.Remove(key, out var old) == true && old.Installed)
+                        {
+                            resources[key] = old;
+                            migrated = true;
+                            continue;
+                        }
 
-            await SaveAsync();
+                        resources[key] = new DownloadCatalogResourceState
+                        {
+                            Installed = true,
+                            LastInstalledUtc = observedAtUtc.UtcDateTime.ToString("o")
+                        };
+                        added++;
+                    }
+
+                    // Clear only marks missing from this provider category's successful observation.
+                    foreach (var key in resources.Where(pair => pair.Value.Installed && !observed.Contains(pair.Key))
+                        .Select(static pair => pair.Key).ToArray())
+                    {
+                        resources.Remove(key);
+                        removed++;
+                    }
+                }
+
+                // Only a complete inventory can identify absent records whose legacy category is unknown.
+                if (complete && legacy != null)
+                {
+                    removed += legacy.Values.Count(static state => state.Installed);
+                    migrated |= categories.Remove(string.Empty);
+                }
+
+                var change = new DownloadInventoryChange(added, removed, migrated);
+                ct.ThrowIfCancellationRequested();
+                if (change.Changed || (!File.Exists(_filePath) && inventory.Values.Any(category => category.Count != 0)))
+                    await SaveAsync(moduleId, categories).ConfigureAwait(false);
+                _latestChanges[moduleId] = observedAtUtc;
+                return change;
+            }
+            finally { _writes.Release(); }
         }
 
 
         // Loading and saving
 
         /// <summary>
-        /// Loads the persisted state on first access and returns the cached copy afterwards.
-        /// A missing, empty or unreadable file yields an empty state. Callers hold <see cref="_lock"/>.
+        /// Loads either state format once, keeping legacy records under their known provider.
         /// </summary>
-        private DownloadCatalogStateFile EnsureLoaded()
+        private DownloadCatalogStateFile GetState()
         {
-            if (_state != null)
+            lock (_lock)
             {
-                return _state;
-            }
-
-            try
-            {
-                // Deserialize the on-disk snapshot once, then normalize it for callers.
-                if (File.Exists(_filePath))
+                if (_state != null) return _state;
+                var state = new DownloadCatalogStateFile();
+                try
                 {
-                    var json = File.ReadAllText(_filePath);
-                    if (!string.IsNullOrWhiteSpace(json))
+                    if (File.Exists(_filePath))
                     {
-                        _state = JsonSerializer.Deserialize<DownloadCatalogStateFile>(json, _jsonOptions) ?? new DownloadCatalogStateFile();
+                        using var json = JsonDocument.Parse(File.ReadAllText(_filePath));
+                        if (json.RootElement.ValueKind == JsonValueKind.Object &&
+                            json.RootElement.TryGetProperty("resources", out var resources) &&
+                            resources.ValueKind == JsonValueKind.Object)
+                            ReadResources(state, resources);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    _logger.LogError(ex, "Failed to read download state from {FilePath}.", _filePath);
+                }
+                return _state = state;
+            }
+        }
 
-                        _state.Normalize();
-                        return _state;
+        /// <summary>
+        /// Reads nested categories alongside legacy flat records that have no category.
+        /// </summary>
+        private void ReadResources(DownloadCatalogStateFile state, JsonElement resources)
+        {
+            foreach (var entry in resources.EnumerateObject())
+            {
+                if (entry.Value.ValueKind != JsonValueKind.Object) continue;
+                if (entry.Value.TryGetProperty("installed", out var flag) &&
+                    flag.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                {
+                    var provider = entry.Value.TryGetProperty("providerModuleId", out var owner) &&
+                        owner.ValueKind == JsonValueKind.String ? owner.GetString()?.Trim() ?? string.Empty : string.Empty;
+                    if (!string.IsNullOrWhiteSpace(entry.Name) &&
+                        entry.Value.Deserialize<DownloadCatalogResourceState>(_jsonOptions) is { } legacy)
+                    {
+                        legacy.Normalize();
+                        GetOrAddCategory(GetOrAddModule(state, provider), string.Empty).TryAdd(entry.Name.Trim(), legacy);
+                    }
+                    continue;
+                }
+
+                var categories = GetOrAddModule(state, entry.Name.Trim());
+                foreach (var category in entry.Value.EnumerateObject())
+                {
+                    if (category.Value.ValueKind != JsonValueKind.Object) continue;
+                    var records = GetOrAddCategory(categories, category.Name.Trim());
+                    foreach (var resource in category.Value.EnumerateObject())
+                    {
+                        if (string.IsNullOrWhiteSpace(resource.Name) ||
+                            resource.Value.ValueKind != JsonValueKind.Object) continue;
+                        if (resource.Value.Deserialize<DownloadCatalogResourceState>(_jsonOptions) is not { } record) continue;
+                        record.Normalize();
+                        records[resource.Name.Trim()] = record;
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to load download catalog state from {FilePath}. Falling back to defaults.", _filePath);
-            }
-
-            // Fall back to an empty catalog when the file is missing or unreadable.
-            _state = new DownloadCatalogStateFile();
-            _state.Normalize();
-            return _state;
         }
 
         /// <summary>
-        /// Persists the current state snapshot to disk; write failures are logged and not propagated.
+        /// Copies the dictionaries being edited while sharing immutable published record values.
         /// </summary>
-        private async Task SaveAsync()
+        private CategoryMap CopyCategories(string moduleId)
         {
-            DownloadCatalogStateFile snapshot;
+            var current = GetState().Resources.GetValueOrDefault(moduleId);
+            return current?.ToDictionary(pair => pair.Key, pair => new ResourceMap(pair.Value,
+                StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase)
+                ?? new CategoryMap(StringComparer.OrdinalIgnoreCase);
+        }
 
-            // Take the state reference under the lock; serialization and file I/O run outside it.
-            lock (_lock)
+        /// <summary>
+        /// Replaces the file atomically and publishes the committed per-module snapshot to readers.
+        /// </summary>
+        private async Task SaveAsync(string moduleId, CategoryMap categories)
+        {
+            var snapshot = new DownloadCatalogStateFile
             {
-                snapshot = EnsureLoaded();
-            }
-
+                Resources = new(GetState().Resources, StringComparer.OrdinalIgnoreCase)
+                {
+                    [moduleId] = categories
+                }
+            };
+            Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
+            var temporary = _filePath + ".tmp";
             try
             {
-                // Ensure the state directory exists before writing the serialized file.
-                var directory = Path.GetDirectoryName(_filePath);
-                if (!string.IsNullOrWhiteSpace(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                var json = JsonSerializer.Serialize(snapshot, _jsonOptions);
-                await File.WriteAllTextAsync(_filePath, json);
+                await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(snapshot, _jsonOptions))
+                    .ConfigureAwait(false);
+                File.Move(temporary, _filePath, overwrite: true);
+                lock (_lock) _state = snapshot;
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to save download catalog state to {FilePath}.", _filePath);
-            }
+            finally { File.Delete(temporary); }
         }
-
-
-        // Path helpers
 
         /// <summary>
-        /// Resolves the application root directory.
+        /// Gets the deserialized module scope with case-insensitive category keys.
         /// </summary>
-        private static string GetRootDirectory()
+        private static CategoryMap GetOrAddModule(DownloadCatalogStateFile state, string moduleId)
         {
-            return AppRoot.Directory;
+            if (!state.Resources.TryGetValue(moduleId, out var categories))
+                state.Resources.Add(moduleId, categories = new(StringComparer.OrdinalIgnoreCase));
+            return categories;
         }
+
+        /// <summary>
+        /// Gets the category scope with case-insensitive resource keys.
+        /// </summary>
+        private static ResourceMap GetOrAddCategory(CategoryMap categories, string categoryId)
+        {
+            if (!categories.TryGetValue(categoryId, out var resources))
+                categories.Add(categoryId, resources = new(StringComparer.OrdinalIgnoreCase));
+            return resources;
+        }
+    }
+
+    /// <summary>
+    /// Summarizes one successful reconciliation of the installed download state.
+    /// </summary>
+    internal sealed record DownloadInventoryChange(int Added, int Removed, bool Migrated)
+    {
+        /// <summary>
+        /// Gets whether the reconciliation changed any stored state.
+        /// </summary>
+        public bool Changed => Added != 0 || Removed != 0 || Migrated;
     }
 }

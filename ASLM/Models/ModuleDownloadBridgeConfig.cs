@@ -188,6 +188,13 @@ namespace ASLM.Models
         public string Relative { get; set; } = string.Empty;
 
         /// <summary>
+        /// Optional models setting whose user-selected directory overrides this target for Ollama actions.
+        /// </summary>
+        [JsonPropertyName("modelsSetting")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ModelsSetting { get; set; }
+
+        /// <summary>
         /// Optional help text shown in diagnostics or future UI.
         /// </summary>
         [JsonPropertyName("description")]

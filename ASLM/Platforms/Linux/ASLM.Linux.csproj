@@ -10,7 +10,6 @@
     <Nullable>enable</Nullable>
     <NeutralLanguage>en</NeutralLanguage>
     <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
-    <MauiVersion>10.0.41</MauiVersion>
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
     <EnableDefaultMauiItems>false</EnableDefaultMauiItems>
     <EnableDefaultMauiResourceItems>false</EnableDefaultMauiResourceItems>
@@ -21,7 +20,7 @@
     <!-- Keep platform versions explicit; the existing release stamping script updates both heads. -->
     <ApplicationTitle>ASLM</ApplicationTitle>
     <ApplicationId>com.nextggtech.aslm</ApplicationId>
-    <ApplicationDisplayVersion>0.11.9</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.11.10</ApplicationDisplayVersion>
     <ApplicationVersion>5</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion).$(ApplicationVersion)</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
@@ -71,13 +70,13 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4" Version="0.1.0-preview.13.26512.5" />
-    <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4.Essentials" Version="0.1.0-preview.13.26512.5" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-    <PackageReference Include="SkiaSharp" Version="3.119.1" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.1" />
-    <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
-    <PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.9" />
+    <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4" Version="0.1.0-preview.16.26575.3" />
+    <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4.Essentials" Version="0.1.0-preview.16.26575.3" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+    <PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.13" />
     <InternalsVisibleTo Include="ASLM.Tests" />
     <Using Include="Microsoft.Maui" />
     <Using Include="Microsoft.Maui.Controls" />
@@ -119,9 +118,10 @@
         <AdditionalProperties>PublishDir=$(ASLMBuildOutputRoot)Patcher/</AdditionalProperties>
       </_LinuxHelperProject>
     </ItemGroup>
+    <!-- Reevaluate the projects for Publish so the restored NativeAOT targets are imported. -->
     <MSBuild Projects="@(_LinuxHelperProject)" Targets="Restore"
              RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifiers;Platform;PlatformTarget"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true" />
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
     <MSBuild Projects="@(_LinuxHelperProject)" Targets="Publish"
              RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifiers;Platform;PlatformTarget"
              Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true" />

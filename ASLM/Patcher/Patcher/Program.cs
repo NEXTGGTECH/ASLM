@@ -26,7 +26,7 @@ namespace ASLM.Patcher
     /// <summary>
     /// Applies a pending ASLM self-update while the main launcher is not running.
     /// </summary>
-    internal static class PatcherRunner
+    internal static partial class PatcherRunner
     {
         // Constants
 
@@ -463,7 +463,7 @@ namespace ASLM.Patcher
         /// </summary>
         private static PendingAppUpdate LoadPendingUpdate(Stream pendingStream)
         {
-            var pending = JsonSerializer.Deserialize<PendingAppUpdate>(pendingStream)
+            var pending = JsonSerializer.Deserialize(pendingStream, PendingUpdateJsonContext.Default.PendingAppUpdate)
                 ?? new PendingAppUpdate();
             pending.Normalize();
             return pending;
@@ -2026,6 +2026,12 @@ namespace ASLM.Patcher
 
 
         // Pending update payload
+
+        /// <summary>
+        /// Supplies serialization metadata for the pending update descriptor in the GUI and native CLI patchers.
+        /// </summary>
+        [JsonSerializable(typeof(PendingAppUpdate))]
+        private sealed partial class PendingUpdateJsonContext : JsonSerializerContext;
 
         /// <summary>
         /// Represents the pending ASLM self-update payload written by the main application.

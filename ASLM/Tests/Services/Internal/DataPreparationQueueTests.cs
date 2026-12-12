@@ -10,6 +10,25 @@ namespace ASLM.Tests.Services.Internal
     /// </summary>
     public sealed class DataPreparationQueueTests
     {
+        /// <summary>
+        /// Verifies that inventory invalidation refreshes the provider bridge while preserving other cached work.
+        /// </summary>
+        [Fact]
+        public async Task InvalidateBridgeAsync_clears_only_the_reported_module_bridge()
+        {
+            await using var queue = new DataPreparationQueue();
+
+            await queue.GetAsync("first", "bridge:detail", _ => Task.FromResult("old detail"));
+            await queue.GetAsync("first", "setting:value", _ => Task.FromResult("old setting"));
+            await queue.GetAsync("second", "bridge:detail", _ => Task.FromResult("other detail"));
+
+            await queue.InvalidateBridgeAsync("first");
+
+            (await queue.GetAsync("first", "bridge:detail", _ => Task.FromResult("new detail"))).Should().Be("new detail");
+            (await queue.GetAsync("first", "setting:value", _ => Task.FromResult("new setting"))).Should().Be("old setting");
+            (await queue.GetAsync("second", "bridge:detail", _ => Task.FromResult("new detail"))).Should().Be("other detail");
+        }
+
         // Request ownership
 
         /// <summary>

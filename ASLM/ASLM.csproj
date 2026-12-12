@@ -16,7 +16,6 @@
 		<Nullable>enable</Nullable>
 		<NeutralLanguage>en</NeutralLanguage>
 		<MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
-		<MauiVersion>10.0.41</MauiVersion>
 
 		<!-- Display name -->
 		<ApplicationTitle>ASLM</ApplicationTitle>
@@ -25,7 +24,7 @@
 		<ApplicationId>com.nextggtech.aslm</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>0.11.9</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>0.11.10</ApplicationDisplayVersion>
 		<ApplicationVersion>5</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
@@ -146,10 +145,10 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-		<PackageReference Include="SkiaSharp" Version="3.119.1" />
-		<PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
-		<PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.9" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
+		<PackageReference Include="SkiaSharp" Version="4.159.0" />
+		<PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+		<PackageReference Include="Syncfusion.Maui.Toolkit" Version="1.0.13" />
 	</ItemGroup>
 
 	<ItemGroup>
